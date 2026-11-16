@@ -97,6 +97,9 @@ class PerfilController
 
     public function guardar(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('perfil/editar');
+        }
         $usuario = $this->usuarioLogueado();
         // Solo el nombre completo: usuario y email no se pueden cambiar.
         $nombre = preg_replace('/\s+/u', ' ', Request::texto('nombre_completo'));
@@ -136,6 +139,9 @@ class PerfilController
 
     public function password(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('perfil/editar#password');
+        }
         $usuario = $this->usuarioLogueado();
         $nueva = (string) Request::post('password_nueva', '');
 
@@ -155,6 +161,9 @@ class PerfilController
 
     public function confirmarPassword(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('perfil/editar#password');
+        }
         $usuario = $this->usuarioLogueado();
         $hash = Session::get('password_pendiente');
         $codigo = preg_replace('/\D/', '', Request::texto('codigo'));
@@ -165,6 +174,7 @@ class PerfilController
             Session::flash('error', VerificacionService::MENSAJES[$resultado]);
         } else {
             $this->usuarios->actualizarPasswordHash((int) $usuario['id'], $hash);
+            Session::actualizarHuella(['password' => $hash] + $usuario); // esta sesión sigue; las otras se cierran
             Session::borrar('password_pendiente');
             $this->correo->passwordCambiada($usuario);
             Session::flash('ok', 'Tu contraseña ha sido cambiada.');
@@ -174,6 +184,9 @@ class PerfilController
 
     public function cancelarPassword(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('perfil/editar#password');
+        }
         $this->usuarioLogueado();
         Session::borrar('password_pendiente');
         Redirect::to('perfil/editar#password');
@@ -195,6 +208,9 @@ class PerfilController
 
     public function solicitarEliminacion(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('perfil/eliminar');
+        }
         $usuario = $this->usuarioLogueado();
         if ($this->verificacion->enviar($usuario, VerificacionService::ELIMINAR)) {
             Session::set('eliminar_pendiente', true);
@@ -207,6 +223,9 @@ class PerfilController
 
     public function confirmarEliminacion(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('perfil/eliminar');
+        }
         $usuario = $this->usuarioLogueado();
         $codigo = preg_replace('/\D/', '', Request::texto('codigo'));
         $resultado = $this->verificacion->verificar($usuario, $codigo, VerificacionService::ELIMINAR);

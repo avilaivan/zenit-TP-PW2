@@ -7,6 +7,7 @@ use app\model\EstadisticaModel;
 use app\model\PartidaModel;
 use app\model\PreguntaModel;
 use app\model\PreguntaVistaModel;
+use app\model\RespuestaModel;
 use DomainException;
 
 /**
@@ -44,7 +45,8 @@ class JuegoService
         private PreguntaModel $preguntas,
         private EstadisticaModel $estadisticas,
         private PartidaModel $partidas,
-        private PreguntaVistaModel $vistas
+        private PreguntaVistaModel $vistas,
+        private RespuestaModel $respuestas
     ) {
     }
 
@@ -151,7 +153,7 @@ class JuegoService
             > ReglasJuego::SEGUNDOS_POR_PREGUNTA + ReglasJuego::SEGUNDOS_DE_GRACIA;
         $acerto = !$fueraDeTiempo && $opcionId === $idCorrecta;
 
-        $this->registrarRespuesta($estado, (int) $pregunta['categoria_id'], $acerto);
+        $this->registrarRespuesta($estado, $pregunta, $acerto, $fueraDeTiempo);
 
         // Avanzar a la siguiente pregunta de la ronda
         $ronda['indice']++;
@@ -343,10 +345,12 @@ class JuegoService
     //  Puntos, estadísticas y fin de partida
     // ════════════════════════════════════════════════
 
-    private function registrarRespuesta(array &$estado, int $categoriaId, bool $acerto): void
+    private function registrarRespuesta(array &$estado, array $pregunta, bool $acerto, bool $fueraDeTiempo): void
     {
         $estado['respondidas']++;
-        $this->estadisticas->registrarRespuesta($estado['usuario_id'], $categoriaId, $acerto);
+        $this->estadisticas->registrarRespuesta($estado['usuario_id'], (int) $pregunta['categoria_id'], $acerto);
+        // Historial por pregunta: veces jugada y % de acierto (Panel → Preguntas y Actividad)
+        $this->respuestas->registrar($estado['partida_id'], $estado['usuario_id'], (int) $pregunta['id'], $acerto, $fueraDeTiempo);
 
         if ($acerto) {
             $estado['correctas']++;

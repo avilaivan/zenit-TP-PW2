@@ -1,0 +1,80 @@
+<section class="panel panel-angosto">
+    {{> partials/panel-tabs}}
+
+    <a href="{{base}}/{{volver}}" class="volver">← Volver</a>
+
+    {{#es_edicion}}
+    <div class="card pregunta-meta">
+        <span><small>Pregunta</small><b>#{{id}}</b></span>
+        <span><small>Jugadas</small><b class="numero">{{jugadas}}</b></span>
+        <span><small>Acierto</small><b class="numero">{{acierto}}%</b></span>
+        <span><small>Reportes</small><b class="numero">{{reportes}}</b></span>
+        <span><small>Estado</small><b class="{{#activa}}texto-ok{{/activa}}{{^activa}}texto-alerta{{/activa}}">{{#activa}}Activa{{/activa}}{{^activa}}Desactivada{{/activa}}</b></span>
+    </div>
+    {{/es_edicion}}
+
+    {{#es_propuesta}}
+    <div class="card pregunta-meta">
+        <span><small>Propuesta</small><b>#{{id}}</b></span>
+        <span><small>Autor</small><b><a href="{{base}}/perfil/ver?u={{autor}}">{{autor}}</a></b></span>
+        <span><small>Enviada</small><b>{{fecha}}</b></span>
+    </div>
+    {{#repetida}}<p class="alerta alerta-error">Ya existe una pregunta con este mismo texto: cambiala o rechazá la propuesta.</p>{{/repetida}}
+    {{/es_propuesta}}
+
+    <form method="post" action="{{base}}/{{accion}}" class="card formulario">
+        <input type="hidden" name="csrf" value="{{csrf}}">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="volver" value="{{volver}}">
+
+        <label class="campo"><span>Categoría</span>
+            <select name="categoria_id" required>
+                {{#categorias}}<option value="{{id}}" {{#elegida}}selected{{/elegida}}>{{emoji}} {{nombre}}</option>{{/categorias}}
+            </select></label>
+
+        <label class="campo"><span>Pregunta</span>
+            <textarea name="enunciado" rows="2" minlength="10" maxlength="255" required>{{enunciado}}</textarea></label>
+
+        <fieldset class="campo opciones-editar">
+            <legend>Respuestas <small>(marcá la correcta)</small></legend>
+            {{#opciones}}
+            <label class="opcion-editar">
+                <input type="radio" name="correcta" value="{{clave}}" {{#correcta}}checked{{/correcta}} required aria-label="Correcta: opción {{letra}}">
+                <span class="opcion-letra">{{letra}}</span>
+                <input type="text" name="opcion[{{clave}}]" value="{{texto}}" maxlength="150" required>
+            </label>
+            {{/opciones}}
+        </fieldset>
+
+        <div class="acciones">
+            {{#es_edicion}}<button type="submit" class="btn btn-primario">Guardar cambios</button>{{/es_edicion}}
+            {{#es_propuesta}}<button type="submit" class="btn btn-primario">✓ Aprobar y sumar al juego</button>{{/es_propuesta}}
+        </div>
+    </form>
+
+    {{#es_edicion}}
+    <form method="post" action="{{base}}/panel/activar" class="card acciones">
+        <input type="hidden" name="csrf" value="{{csrf}}">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="volver" value="{{volver}}">
+        {{#activa}}
+        <p class="texto-secundario">Si la pregunta tiene un error grave, desactivala: deja de salir en el juego (no se borra).</p>
+        <input type="hidden" name="activa" value="0"><button class="btn btn-peligro btn-chico">Desactivar pregunta</button>
+        {{/activa}}
+        {{^activa}}
+        <p class="texto-secundario">Esta pregunta no sale en el juego.</p>
+        <input type="hidden" name="activa" value="1"><button class="btn btn-secundario btn-chico">Activar pregunta</button>
+        {{/activa}}
+    </form>
+    {{/es_edicion}}
+
+    {{#es_propuesta}}
+    <form method="post" action="{{base}}/panel/rechazar" class="card acciones">
+        <input type="hidden" name="csrf" value="{{csrf}}">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="volver" value="{{volver}}">
+        <p class="texto-secundario">¿No sirve? Rechazala y no entra al juego.</p>
+        <button class="btn btn-peligro btn-chico">✕ Rechazar propuesta</button>
+    </form>
+    {{/es_propuesta}}
+</section>

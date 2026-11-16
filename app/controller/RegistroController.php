@@ -45,6 +45,9 @@ class RegistroController
 
     public function registrar(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('registro');
+        }
         $datos = $this->leerFormulario();
 
         $error = $this->validador->validar($datos);
@@ -63,13 +66,16 @@ class RegistroController
         $usuario = $this->usuarioPendiente();
         $this->render->renderiza('verificar', [
             'pantalla_auth' => true,
-            'email_oculto' => self::ocultarEmail($usuario['email']),
+            'email_oculto' => VerificacionService::ocultarEmail($usuario['email']),
             'minutos' => VerificacionService::VIGENCIA_MINUTOS,
         ]);
     }
 
     public function confirmar(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('registro/verificar');
+        }
         $usuario = $this->usuarioPendiente();
         $codigo = preg_replace('/\D/', '', Request::texto('codigo'));
         $resultado = $this->verificacion->verificar($usuario, $codigo, VerificacionService::REGISTRO);
@@ -88,6 +94,9 @@ class RegistroController
 
     public function reenviar(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('registro/verificar');
+        }
         $usuario = $this->usuarioPendiente();
         $espera = self::ESPERA_REENVIO - (time() - (int) Session::get('ultimo_envio', 0));
 
@@ -144,13 +153,6 @@ class RegistroController
             Redirect::to('login');
         }
         return $usuario;
-    }
-
-    /** "valentin@gmail.com" → "va•••••@gmail.com" */
-    private static function ocultarEmail(string $email): string
-    {
-        [$nombre, $dominio] = explode('@', $email) + [1 => ''];
-        return substr($nombre, 0, 2) . str_repeat('•', max(3, strlen($nombre) - 2)) . '@' . $dominio;
     }
 
     private function mostrarFormularioConError(string $error, array $datos): void

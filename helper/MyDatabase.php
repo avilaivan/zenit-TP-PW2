@@ -20,6 +20,8 @@ class MyDatabase
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             ]
         );
+        // Misma hora en PHP y en MySQL (fechas de partidas, reportes y propuestas). date('P') = "-03:00".
+        $this->conexion->exec("SET time_zone = '" . date('P') . "'");
     }
 
     /** Devuelve una fila o null. */

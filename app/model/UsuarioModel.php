@@ -35,6 +35,11 @@ class UsuarioModel
         return $this->db->queryOne('SELECT * FROM usuario WHERE nombre_usuario = ?', [$nombreUsuario]);
     }
 
+    public function buscarPorEmail(string $email): ?array
+    {
+        return $this->db->queryOne('SELECT * FROM usuario WHERE email = ?', [$email]);
+    }
+
     public function existeEmail(string $email): bool
     {
         return $this->db->queryOne('SELECT id FROM usuario WHERE email = ?', [$email]) !== null;
@@ -118,6 +123,56 @@ class UsuarioModel
     public function actualizarPasswordHash(int $id, string $hash): void
     {
         $this->db->execute('UPDATE usuario SET password = ? WHERE id = ?', [$hash, $id]);
+    }
+
+    // ── Panel de administración ───────────────────────
+
+    public const ROLES = ['jugador', 'admin'];
+
+    public function cambiarRol(int $id, string $rol): void
+    {
+        $this->db->execute('UPDATE usuario SET rol = ? WHERE id = ?', [$rol, $id]);
+    }
+
+    /** Lista para el Panel (busca por usuario, nombre o email). */
+    public function listar(string $buscar, int $limite, int $desde): array
+    {
+        [$where, $parametros] = self::filtroBusqueda($buscar);
+        return $this->db->queryAll(
+            "SELECT id, nombre_completo, nombre_usuario, email, pais, ciudad, rol, activo, puntos,
+                    respondidas, correctas, partidas_jugadas, partidas_ganadas, creado
+             FROM usuario $where
+             ORDER BY rol = 'admin' DESC, creado DESC, id DESC
+             LIMIT $limite OFFSET $desde",
+            $parametros
+        );
+    }
+
+    public function contarListado(string $buscar): int
+    {
+        [$where, $parametros] = self::filtroBusqueda($buscar);
+        return (int) $this->db->queryOne("SELECT COUNT(*) AS n FROM usuario $where", $parametros)['n'];
+    }
+
+    /** Cuentas por estado: ['jugadores' => activos con rol jugador, 'admins' => …, 'sin_verificar' => …] */
+    public function contarPorTipo(): array
+    {
+        $fila = $this->db->queryOne(
+            "SELECT SUM(activo = 1 AND rol = 'jugador') AS jugadores,
+                    SUM(activo = 1 AND rol = 'admin')   AS admins,
+                    SUM(activo = 0)                     AS sin_verificar
+             FROM usuario"
+        );
+        return array_map('intval', $fila ?? []);
+    }
+
+    private static function filtroBusqueda(string $buscar): array
+    {
+        if ($buscar === '') {
+            return ['', []];
+        }
+        $like = '%' . addcslashes($buscar, '%_\\') . '%';
+        return ['WHERE nombre_usuario LIKE ? OR nombre_completo LIKE ? OR email LIKE ?', [$like, $like, $like]];
     }
 
     /** Borra la cuenta. Estadísticas y partidas se borran solas (ON DELETE CASCADE). */

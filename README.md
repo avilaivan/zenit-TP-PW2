@@ -3,16 +3,25 @@
 Juego de preguntas y respuestas — **Programación Web 2 · UNLaM**.
 PHP + MySQL con MVC propio (sin frameworks) y vistas Mustache. Responsive: la misma web funciona en celular y escritorio.
 
-## Primera entrega (alcance)
+## Alcance
 
 | Incluido | En mantenimiento (más adelante) |
 |---|---|
-| Registro (nombre completo, usuario, email, contraseña, año, sexo, país/ciudad con mapa) + **código de 6 dígitos al mail** | Ranking |
-| Login con usuario o email | Panel de rol (editor / admin) |
-| Perfil estilo Steam: foto, ubicación con mapa, nivel **1 → Z**, elo, % por categoría, QR | ZENIT+ |
-| Menú ⋮: editar perfil (nombre completo y foto con recorte circular; usuario y email no se cambian), contraseña con código al mail, cerrar sesión, eliminar cuenta con código al mail | Juego online entre jugadores |
-| Juego **individual (offline)**: ruleta, vidas, letras Z·E·N·I·T, categoría Z | Trampitas |
+| Registro (nombre completo, usuario, email, contraseña, año, sexo, país/ciudad con mapa) + **código de 6 dígitos al mail** | ZENIT+ |
+| Login con usuario o email · **¿Olvidaste tu contraseña?** (código al mail → contraseña nueva) | Juego online entre jugadores |
+| Perfil estilo Steam: foto, ubicación con mapa, nivel **1 → Z**, elo, % por categoría, QR | Trampitas |
+| Menú ⋮: editar perfil, contraseña con código al mail, cerrar sesión, eliminar cuenta con código al mail | |
+| Juego **individual (offline)**: ruleta, vidas, letras Z·E·N·I·T, categoría Z | |
+| **Ranking** por elo: global (todos los países) o de un país, con podio y tu puesto | |
+| **Crear pregunta**: los jugadores proponen preguntas (categoría + 6 respuestas) | |
+| **Panel de administración** (solo rol admin): reportes, propuestas, preguntas (editar / desactivar), actividad, usuarios y roles | |
 | 8 categorías × 40 preguntas = **320** (6 opciones, por tiempo) | |
+
+## Roles
+
+- **Jugador**: todas las cuentas nuevas. Ven Jugar, Ranking, Crear pregunta, Perfil y ZENIT+.
+- **Admin**: además ven **Panel**. Solo un admin puede hacer admin a otra cuenta (Panel → Usuarios y roles). Los admins no aparecen en el ranking.
+- Cuenta inicial: **admin** / **Zenit#Admin2026** (cambiá la contraseña después de entrar).
 
 ## Cómo se juega
 
@@ -27,17 +36,17 @@ Todas las reglas numéricas están en `app/service/ReglasJuego.php`; los niveles
 ## Instalación local (XAMPP)
 
 1. El proyecto va en `C:\xampp\htdocs\ZENIT-TPW2` (cualquier nombre de carpeta funciona).
-2. En phpMyAdmin creá la base `zenit`, entrá a ella → **Importar** → `app/sql/zenit.sql` (tablas, preguntas y un usuario de prueba).
+2. En phpMyAdmin creá la base `zenit`, entrá a ella → **Importar** → `app/sql/zenit.sql` (tablas, preguntas y la cuenta admin).
 3. Copiar `config/config.example.ini` como `config/config.ini`, revisar la base y **completar el mail** (ver abajo).
 4. Abrir **http://localhost/ZENIT-TPW2/**
 
-Usuario de prueba: **demo** / **zenit1234**
+Cuenta de administrador: **admin** / **Zenit#Admin2026**. Los jugadores se crean su cuenta desde **Crear cuenta**.
 
 > Requisitos: Apache con `mod_rewrite` (viene activo en XAMPP) y PHP 8.0 o superior.
 
 ### Mails (Gmail)
 
-Los códigos (registro, cambio de contraseña, baja de cuenta) y los avisos llegan por mail con el logo de ZENIT.
+Los códigos (registro, cambio y recuperación de contraseña, baja de cuenta) y los avisos llegan por mail con el logo de ZENIT.
 
 0. Usá una **cuenta de Gmail propia de ZENIT** (no tu mail personal): es el remitente que ven todos los jugadores.
 1. En esa cuenta de Google activá la **verificación en 2 pasos**.
@@ -65,6 +74,10 @@ Cada `git push` a `main` sube la web a InfinityFree por FTP (`.github/workflows/
 1. En GitHub → **Settings → Secrets and variables → Actions** cargá `FTP_SERVER` (`ftpupload.net`), `FTP_USERNAME` (`if0_…`) y `FTP_PASSWORD` (contraseña de la cuenta de hosting).
 2. En InfinityFree creá una base MySQL, entrá con su phpMyAdmin y importá `app/sql/zenit.sql`.
 3. Con el File Manager creá `htdocs/config/config.ini` (copiá `config.example.ini`) con los datos de esa base. Ese archivo nunca se sube desde GitHub.
+
+### Pasar una base existente a la entrega 2
+
+`app/sql/entrega2.sql` crea las tablas nuevas (`respuesta`, `pregunta_sugerida`), deja los roles en jugador/admin y suma el código "recuperar". **Borra todas las cuentas** (y sus partidas, estadísticas y reportes) y deja solo la cuenta **admin**. Las preguntas no se tocan. Importalo una vez en XAMPP y una vez en InfinityFree.
 
 ### Sumar preguntas sin borrar cuentas
 

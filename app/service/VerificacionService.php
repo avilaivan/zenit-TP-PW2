@@ -6,7 +6,7 @@ use app\model\UsuarioModel;
 
 /**
  * Códigos de 6 dígitos enviados por mail.
- * Cada código tiene un propósito: "registro", "password" o "eliminar",
+ * Cada código tiene un propósito: "registro", "password", "eliminar" o "recuperar",
  * y solo sirve para eso (un código de registro no borra la cuenta).
  */
 class VerificacionService
@@ -17,6 +17,7 @@ class VerificacionService
     public const REGISTRO = 'registro';
     public const PASSWORD = 'password';
     public const ELIMINAR = 'eliminar';
+    public const RECUPERAR = 'recuperar'; // "olvidé mi contraseña"
 
     // Resultados posibles de verificar()
     public const OK = 'ok';
@@ -67,5 +68,12 @@ class VerificacionService
 
         $this->usuarios->limpiarCodigo((int) $usuario['id']);
         return self::OK;
+    }
+
+    /** "valentin@gmail.com" → "va••••••@gmail.com" (para mostrar a dónde se mandó el código). */
+    public static function ocultarEmail(string $email): string
+    {
+        [$nombre, $dominio] = explode('@', $email) + [1 => ''];
+        return mb_substr($nombre, 0, 2) . str_repeat('•', max(3, mb_strlen($nombre) - 2)) . '@' . $dominio;
     }
 }

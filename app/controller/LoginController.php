@@ -31,6 +31,9 @@ class LoginController
 
     public function login(): void
     {
+        if (!Request::esPost()) {
+            Redirect::to('login');
+        }
         $usuarioOEmail = Request::texto('usuario');
         $password = (string) Request::post('password', '');
         $usuario = $usuarioOEmail !== '' ? $this->usuarios->buscarParaLogin($usuarioOEmail) : null;
@@ -45,8 +48,15 @@ class LoginController
         }
 
         // Cuenta sin verificar: le mandamos un código nuevo y lo llevamos a validarlo.
+        // (si recién se mandó uno, no se manda otro: se evita llenar la casilla de mails)
         if (!(int) $usuario['activo']) {
+            $reciente = (int) Session::get('verificar_id') === (int) $usuario['id']
+                && time() - (int) Session::get('ultimo_envio', 0) < 45;
             Session::set('verificar_id', (int) $usuario['id']);
+            if ($reciente) {
+                Session::flash('info', 'Tu cuenta todavía no está verificada. Ingresá el código que te mandamos al mail.');
+                Redirect::to('registro/verificar');
+            }
             Session::set('ultimo_envio', time());
             $enviado = $this->verificacion->enviar($usuario, VerificacionService::REGISTRO);
             Session::flash(

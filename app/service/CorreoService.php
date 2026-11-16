@@ -7,7 +7,7 @@ use MailerInterface;
 /**
  * Todos los mails de ZENIT, con el logo de la marca incrustado.
  *
- *  - código de verificación (registro, cambio de contraseña, baja de cuenta)
+ *  - código de verificación (registro, cambio o recuperación de contraseña, baja de cuenta)
  *  - aviso de contraseña cambiada
  *  - aviso de cuenta eliminada
  */
@@ -18,6 +18,7 @@ class CorreoService
         'registro' => ['¡Bienvenido a ZENIT!', 'Este es tu código para activar la cuenta:'],
         'password' => ['Cambio de contraseña', 'Pediste cambiar tu contraseña. Confirmalo con este código:'],
         'eliminar' => ['Eliminar tu cuenta', 'Pediste eliminar tu cuenta. Si estás seguro, ingresá este código:'],
+        'recuperar' => ['Recuperar contraseña', '¿Olvidaste tu contraseña? Usá este código para crear una nueva:'],
     ];
 
     public function __construct(

@@ -11,6 +11,38 @@ class Session
     {
         session_regenerate_id(true);
         $_SESSION['usuario_id'] = (int) $usuario['id'];
+        $_SESSION['usuario_huella'] = self::huella($usuario);
+    }
+
+    /**
+     * "Huella" de la cuenta: cambia si la cuenta se borra y se vuelve a crear, o si cambia la contraseña.
+     * Si la huella guardada ya no coincide, la sesión es vieja y se cierra (ver validar()).
+     */
+    public static function huella(array $usuario): string
+    {
+        return hash('sha256', $usuario['id'] . '|' . $usuario['password'] . '|' . ($usuario['creado'] ?? ''));
+    }
+
+    /** Después de cambiar la contraseña: esta sesión sigue, las demás quedan cerradas. */
+    public static function actualizarHuella(array $usuario): void
+    {
+        $_SESSION['usuario_huella'] = self::huella($usuario);
+    }
+
+    /**
+     * Cierra la sesión si la cuenta ya no existe, no está activa, o cambió (huella distinta).
+     * @param array|null $usuario la cuenta de usuario_id (o null si no existe)
+     */
+    public static function validar(?array $usuario): void
+    {
+        if (self::usuarioId() === null) {
+            return;
+        }
+        $valida = $usuario !== null && (int) $usuario['activo'] === 1
+            && hash_equals((string) ($_SESSION['usuario_huella'] ?? ''), self::huella($usuario));
+        if (!$valida) {
+            unset($_SESSION['usuario_id'], $_SESSION['usuario_huella'], $_SESSION['zenit_partida']);
+        }
     }
 
     public static function usuarioId(): ?int
@@ -64,6 +96,27 @@ class Session
     {
         $_SESSION = [];
         session_destroy();
+    }
+
+    // ── Protección CSRF de los formularios ────────────
+
+    /** Token secreto de esta sesión (va en un <input type="hidden" name="csrf">). */
+    public static function csrf(): string
+    {
+        if (empty($_SESSION['csrf'])) {
+            $_SESSION['csrf'] = bin2hex(random_bytes(16));
+        }
+        return $_SESSION['csrf'];
+    }
+
+    /** Corta si el formulario no vino por POST o sin el token correcto. */
+    public static function exigirFormulario(string $volverA = ''): void
+    {
+        $token = (string) Request::post('csrf', '');
+        if (!Request::esPost() || !hash_equals(self::csrf(), $token)) {
+            self::flash('error', 'El formulario venció. Probá de nuevo.');
+            Redirect::to($volverA);
+        }
     }
 
     // ── Valores genéricos ─────────────────────────────

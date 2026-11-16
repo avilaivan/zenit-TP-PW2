@@ -8,7 +8,7 @@
 
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS pregunta_vista, reporte, partida, usuario_categoria, opcion, pregunta, categoria, usuario;
+DROP TABLE IF EXISTS pregunta_sugerida, respuesta, pregunta_vista, reporte, partida, usuario_categoria, opcion, pregunta, categoria, usuario;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ── Usuarios ────────────────────────────────────────────────
@@ -28,11 +28,12 @@ CREATE TABLE usuario (
     latitud              DECIMAL(10,7) NULL,
     longitud             DECIMAL(10,7) NULL,
     foto_perfil          VARCHAR(255) NULL,
-    rol                  ENUM('jugador','editor','admin') NOT NULL DEFAULT 'jugador',
+    -- Rol: casi todos son 'jugador'. 'admin' ve el Panel (se asigna desde el Panel o por SQL).
+    rol                  ENUM('jugador','admin') NOT NULL DEFAULT 'jugador',
     activo               TINYINT(1)   NOT NULL DEFAULT 0,
-    -- Código de 6 dígitos enviado por mail (registro, cambio de contraseña o baja)
+    -- Código de 6 dígitos enviado por mail (registro, cambio/recuperación de contraseña o baja)
     codigo_verificacion  CHAR(6)      NULL,
-    codigo_proposito     ENUM('registro','password','eliminar') NULL,
+    codigo_proposito     ENUM('registro','password','eliminar','recuperar') NULL,
     codigo_expira        DATETIME     NULL,
     codigo_intentos      TINYINT      NOT NULL DEFAULT 0,
     -- Estadísticas acumuladas (el "elo" del perfil = puntos)
@@ -109,7 +110,7 @@ CREATE TABLE IF NOT EXISTS pregunta_vista (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ── Reportes de preguntas (se hacen al terminar una ronda) ──
--- Los revisará el editor/administrador en el panel (próxima entrega).
+-- Los revisa el administrador en el Panel → Reportes.
 CREATE TABLE reporte (
     id          INT AUTO_INCREMENT PRIMARY KEY,
     pregunta_id INT NOT NULL,
@@ -120,6 +121,44 @@ CREATE TABLE reporte (
     creado      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (pregunta_id) REFERENCES pregunta(id) ON DELETE CASCADE,
     FOREIGN KEY (usuario_id)  REFERENCES usuario(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ── Cada respuesta dada en el juego (estadísticas por pregunta y actividad del Panel) ──
+CREATE TABLE respuesta (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    partida_id      INT NULL,
+    usuario_id      INT NOT NULL,
+    pregunta_id     INT NOT NULL,
+    correcta        TINYINT(1) NOT NULL,
+    fuera_de_tiempo TINYINT(1) NOT NULL DEFAULT 0,
+    creada          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_respuesta_pregunta (pregunta_id),
+    INDEX idx_respuesta_creada (creada),
+    FOREIGN KEY (partida_id)  REFERENCES partida(id)  ON DELETE CASCADE,
+    FOREIGN KEY (usuario_id)  REFERENCES usuario(id)  ON DELETE CASCADE,
+    FOREIGN KEY (pregunta_id) REFERENCES pregunta(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ── Preguntas propuestas por los jugadores ("Crear pregunta") ──
+-- El admin las revisa en el Panel → Propuestas; al aprobarla se copia a pregunta/opcion.
+CREATE TABLE pregunta_sugerida (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id    INT NOT NULL,
+    categoria_id  INT NOT NULL,
+    enunciado     VARCHAR(255) NOT NULL,
+    correcta      VARCHAR(150) NOT NULL,
+    incorrecta_1  VARCHAR(150) NOT NULL,
+    incorrecta_2  VARCHAR(150) NOT NULL,
+    incorrecta_3  VARCHAR(150) NOT NULL,
+    incorrecta_4  VARCHAR(150) NOT NULL,
+    incorrecta_5  VARCHAR(150) NOT NULL,
+    estado        ENUM('pendiente','aprobada','rechazada') NOT NULL DEFAULT 'pendiente',
+    pregunta_id   INT NULL,              -- la pregunta creada al aprobarla
+    creada        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    revisada      DATETIME NULL,
+    FOREIGN KEY (usuario_id)   REFERENCES usuario(id)  ON DELETE CASCADE,
+    FOREIGN KEY (categoria_id) REFERENCES categoria(id),
+    FOREIGN KEY (pregunta_id)  REFERENCES pregunta(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ── Datos: categorías ───────────────────────────────────────
@@ -791,7 +830,9 @@ INSERT INTO opcion (pregunta_id, texto, es_correcta) VALUES (319, 'Bluetooth', 1
 INSERT INTO pregunta (id, categoria_id, enunciado) VALUES (320, 8, '¿Qué base de datos usa ZENIT?');
 INSERT INTO opcion (pregunta_id, texto, es_correcta) VALUES (320, 'MySQL', 1), (320, 'MongoDB', 0), (320, 'Oracle', 0), (320, 'PostgreSQL', 0), (320, 'Firebase', 0), (320, 'Excel', 0);
 
--- ── Usuario de prueba (ya verificado) ───────────────────────
--- usuario: demo   ·   contraseña: zenit1234
-INSERT INTO usuario (nombre_completo, nombre_usuario, email, password, anio_nacimiento, sexo, pais, ciudad, activo)
-VALUES ('Jugador Demo', 'demo', 'demo@zenit.local', '$2y$10$g8lRd87zRRXBJgstGwq7U.88YuMblrm.0Y6QvCqRa1f/ZMvLA/Zre', 2000, 'no_informa', 'Argentina', 'Buenos Aires', 1);
+-- ── Cuenta de administrador (ya verificada) ─────────────────
+-- usuario: admin   ·   contraseña: Zenit#Admin2026
+-- Cambiá el email por uno real tuyo ANTES de importar si querés poder recuperar la contraseña por mail.
+-- Los jugadores se registran solos desde la web (siempre con rol 'jugador').
+INSERT INTO usuario (nombre_completo, nombre_usuario, email, password, anio_nacimiento, sexo, pais, ciudad, rol, activo)
+VALUES ('Administrador ZENIT', 'admin', 'admin@zenit.local', '$2y$10$l7hC1AdIHR7pVecuQwBHyutpIcv4ZkENXkv3Wa.1uyr25.N88bCMu', 2000, 'no_informa', 'Argentina', 'Buenos Aires', 'admin', 1);

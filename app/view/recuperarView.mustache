@@ -1,0 +1,23 @@
+<section class="auth">
+    {{> partials/auth-marca}}
+
+    <div class="auth-panel">
+        <div class="card auth-card">
+            <p class="sobretitulo">Recuperar cuenta</p>
+            <h1 class="titulo">¿Olvidaste tu contraseña?</h1>
+            <p class="texto-secundario auth-explica">Escribí el email con el que te registraste. Si existe una cuenta, te mandamos un código de 6 dígitos para crear una contraseña nueva.</p>
+
+            {{#error}}<p class="alerta alerta-error">{{error}}</p>{{/error}}
+
+            <form method="post" action="{{base}}/recuperar/enviar" class="formulario">
+                <label class="campo">
+                    <span>Email</span>
+                    <input type="email" name="email" value="{{email}}" maxlength="150" autocomplete="email" required autofocus>
+                </label>
+                <button type="submit" class="btn btn-primario btn-bloque">Enviarme el código</button>
+            </form>
+
+            <p class="auth-pie"><a href="{{base}}/login">Volver al inicio de sesión</a></p>
+        </div>
+    </div>
+</section>

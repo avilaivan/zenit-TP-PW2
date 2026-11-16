@@ -6,7 +6,7 @@
  *     C:\xampp\php\php.exe herramientas\reiniciar_base.php
  *
  * ¡OJO! Borra TODAS las tablas (cuentas, partidas, reportes) y las vuelve a
- * crear con la estructura nueva, las preguntas y el usuario demo / zenit1234.
+ * crear con la estructura nueva, las preguntas y la cuenta admin / Zenit#Admin2026.
  * Es lo mismo que importar zenit.sql desde phpMyAdmin.
  */
 if (PHP_SAPI !== 'cli') {
@@ -30,7 +30,7 @@ try {
     $pdo->exec("CREATE DATABASE IF NOT EXISTS `$base` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
     $pdo->exec("USE `$base`");
     $pdo->exec(file_get_contents('app/sql/zenit.sql'));
-    echo "Listo: base reiniciada. Entrá con demo / zenit1234 o creá una cuenta nueva.\n";
+    echo "Listo: base reiniciada. Entrá con admin / Zenit#Admin2026 o creá una cuenta nueva.\n";
 } catch (PDOException $e) {
     echo "No se pudo reiniciar la base: " . $e->getMessage() . "\n";
     echo "¿Está prendido MySQL en el panel de XAMPP?\n";

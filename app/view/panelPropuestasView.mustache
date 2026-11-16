@@ -1,0 +1,46 @@
+<section class="panel">
+    {{> partials/panel-tabs}}
+
+    <div class="panel-filtros">
+        {{#filtros_estado}}<a href="{{base}}/panel/propuestas?estado={{valor}}" class="chip-filtro {{#elegida}}activo{{/elegida}}">{{texto}}</a>{{/filtros_estado}}
+    </div>
+    <div class="panel-filtros">
+        {{#chips}}<a href="{{base}}/panel/propuestas?estado={{estado}}&amp;categoria={{id}}" class="chip-filtro chip-cat {{#elegida}}activo{{/elegida}}" style="--c: {{color}}">{{emoji}} {{nombre}} <b>{{n}}</b></a>{{/chips}}
+    </div>
+
+    {{#propuestas}}
+    <article class="card reporte-card" style="--c: {{color}}">
+        <header class="reporte-card-cabecera">
+            <span class="pp-cat">{{emoji}} {{categoria}}</span>
+            <small class="texto-secundario">por <a href="{{base}}/perfil/ver?u={{nombre_usuario}}">{{nombre_usuario}}</a> · {{fecha}}</small>
+        </header>
+        <h2 class="reporte-enunciado">{{enunciado}}</h2>
+        {{#repetida}}<p class="alerta alerta-error">Ya existe una pregunta con este mismo texto.</p>{{/repetida}}
+        <ul class="propuesta-opciones">
+            <li class="opcion-ok">✓ {{correcta}}</li>
+            {{#incorrectas}}<li>✗ {{.}}</li>{{/incorrectas}}
+        </ul>
+        {{#pendiente}}
+        <div class="acciones">
+            <a href="{{base}}/panel/revisar?id={{id}}&amp;volver={{volver_url}}" class="btn btn-secundario btn-chico">✎ Revisar / corregir</a>
+            <form method="post" action="{{base}}/panel/aprobar">
+                <input type="hidden" name="csrf" value="{{csrf}}">
+                <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="volver" value="{{volver}}">
+                <button class="btn btn-primario btn-chico">✓ Aprobar</button>
+            </form>
+            <form method="post" action="{{base}}/panel/rechazar">
+                <input type="hidden" name="csrf" value="{{csrf}}">
+                <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="volver" value="{{volver}}">
+                <button class="btn btn-peligro btn-chico">✕ Rechazar</button>
+            </form>
+        </div>
+        {{/pendiente}}
+        {{^pendiente}}{{#pregunta_id}}<p class="texto-secundario">Ahora es la <a href="{{base}}/panel/editar?id={{pregunta_id}}">pregunta #{{pregunta_id}}</a>.</p>{{/pregunta_id}}{{/pendiente}}
+    </article>
+    {{/propuestas}}
+    {{^propuestas}}
+    <div class="card"><p class="texto-secundario">No hay propuestas en esta lista.</p></div>
+    {{/propuestas}}
+</section>

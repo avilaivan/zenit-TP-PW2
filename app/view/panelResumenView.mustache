@@ -1,0 +1,46 @@
+<section class="panel">
+    {{> partials/panel-tabs}}
+
+    {{#stats}}
+    <div class="panel-stats">
+        <div class="card stat"><small>Jugadores</small><b class="numero">{{jugadores}}</b><span class="texto-secundario">{{admins}} admin · {{sin_verificar}} sin verificar</span></div>
+        <div class="card stat"><small>Partidas terminadas</small><b class="numero">{{partidas}}</b><span class="texto-secundario">{{victorias}} victorias</span></div>
+        <div class="card stat"><small>Respuestas</small><b class="numero">{{respuestas}}</b><span class="texto-secundario">{{acierto}}% de acierto</span></div>
+        <div class="card stat"><small>Preguntas activas</small><b class="numero">{{activas}}</b><span class="texto-secundario">{{inactivas}} desactivadas</span></div>
+    </div>
+    {{/stats}}
+
+    <div class="panel-accesos">
+        <a href="{{base}}/panel/reportes" class="card acceso {{#pendientes_reportes}}acceso-alerta{{/pendientes_reportes}}">
+            <b class="numero">{{pendientes_reportes}}</b><span>preguntas con reportes pendientes</span>
+        </a>
+        <a href="{{base}}/panel/propuestas" class="card acceso {{#pendientes_propuestas}}acceso-alerta{{/pendientes_propuestas}}">
+            <b class="numero">{{pendientes_propuestas}}</b><span>preguntas propuestas por revisar</span>
+        </a>
+    </div>
+
+    <div class="card">
+        <h2 class="subtitulo">Por categoría</h2>
+        {{#por_categoria}}
+        <div class="cat-fila" style="--color: {{color}}">
+            <span class="cat-emoji">{{emoji}}</span>
+            <span class="cat-nombre">{{nombre}}<small>{{activas}} activas{{#inactivas}} · {{inactivas}} desactivadas{{/inactivas}} · {{jugadas}} respuestas{{#pocas}} · <b class="texto-alerta">pocas preguntas</b>{{/pocas}}</small></span>
+            <span class="barra"><span style="width: {{acierto}}%"></span></span>
+            <b class="numero">{{#sin_jugar}}–{{/sin_jugar}}{{^sin_jugar}}{{acierto}}%{{/sin_jugar}}</b>
+        </div>
+        {{/por_categoria}}
+    </div>
+
+    <div class="panel-dos">
+        <div class="card">
+            <h2 class="subtitulo">Más jugadas</h2>
+            {{#mas_jugadas}}{{> partials/panel-pregunta-fila}}{{/mas_jugadas}}
+            {{^mas_jugadas}}<p class="texto-secundario">Todavía no se jugó ninguna pregunta.</p>{{/mas_jugadas}}
+        </div>
+        <div class="card">
+            <h2 class="subtitulo">Más difíciles <small class="texto-secundario">(5+ respuestas)</small></h2>
+            {{#dificiles}}{{> partials/panel-pregunta-fila}}{{/dificiles}}
+            {{^dificiles}}<p class="texto-secundario">Hace falta que se jueguen más partidas.</p>{{/dificiles}}
+        </div>
+    </div>
+</section>

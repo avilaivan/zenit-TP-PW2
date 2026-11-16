@@ -6,14 +6,21 @@ use app\controller\HomeController;
 use app\controller\JuegoController;
 use app\controller\LoginController;
 use app\controller\MantenimientoController;
+use app\controller\PanelController;
 use app\controller\PerfilController;
+use app\controller\ProponerController;
+use app\controller\RankingController;
+use app\controller\RecuperarController;
 use app\controller\RegistroController;
 use app\model\CategoriaModel;
 use app\model\EstadisticaModel;
 use app\model\PartidaModel;
 use app\model\PreguntaModel;
 use app\model\PreguntaVistaModel;
+use app\model\RankingModel;
 use app\model\ReporteModel;
+use app\model\RespuestaModel;
+use app\model\SugerenciaModel;
 use app\model\UsuarioModel;
 use app\service\CorreoService;
 use app\service\EstadoJuego;
@@ -23,6 +30,7 @@ use app\service\MediaService;
 use app\service\NivelService;
 use app\service\PaisService;
 use app\service\PerfilService;
+use app\service\RankingService;
 use app\service\ReporteService;
 use app\service\RuletaService;
 use app\service\ValidadorRegistro;
@@ -50,6 +58,7 @@ class Configuration
     private array $config;
     private ?MyDatabase $database = null;
     private ?MediaService $media = null;
+    private array|false|null $usuarioActual = false; // false = todavía no se buscó
 
     public function __construct()
     {
@@ -63,6 +72,26 @@ class Configuration
     public function getRouter(): Router
     {
         return new Router($this, 'home', 'show');
+    }
+
+    /**
+     * Se llama en cada petición (index.php): si la cuenta de la sesión ya no existe,
+     * no está verificada o cambió su contraseña, la sesión se cierra sola.
+     */
+    public function validarSesion(): void
+    {
+        Session::validar($this->usuarioActual());
+        $this->usuarioActual = false; // si se cerró, que se vuelva a leer
+    }
+
+    /** La cuenta logueada (una sola consulta por petición). */
+    private function usuarioActual(): ?array
+    {
+        if ($this->usuarioActual === false) {
+            $id = Session::usuarioId();
+            $this->usuarioActual = $id !== null ? $this->getUsuarioModel()->buscarPorId($id) : null;
+        }
+        return $this->usuarioActual;
     }
 
     // ════════════════════════════════════════════════
@@ -98,17 +127,36 @@ class Configuration
             new ReporteService(new EstadoJuego(), new ReporteModel($this->getDatabase())));
     }
 
-    // Secciones que por ahora solo muestran "EN MANTENIMIENTO"
-    public function getRankingController(): MantenimientoController
+    public function getRecuperarController(): RecuperarController
     {
-        return new MantenimientoController($this->getRender(), 'Ranking', 'nav_ranking');
+        return new RecuperarController($this->getRender(), $this->getUsuarioModel(), $this->getVerificacionService(),
+            $this->getCorreoService());
     }
 
-    public function getPanelController(): MantenimientoController
+    public function getRankingController(): RankingController
     {
-        return new MantenimientoController($this->getRender(), 'Panel de rol', 'nav_panel');
+        return new RankingController($this->getRender(),
+            new RankingService(new RankingModel($this->getDatabase()), $this->getPerfilService(), new PaisService()),
+            $this->getUsuarioModel());
     }
 
+    /** "Crear pregunta": los jugadores proponen preguntas. */
+    public function getProponerController(): ProponerController
+    {
+        return new ProponerController($this->getRender(), $this->getCategoriaModel(),
+            new PreguntaModel($this->getDatabase()), new SugerenciaModel($this->getDatabase()));
+    }
+
+    /** Panel de administración (solo rol admin; lo controla el propio controller). */
+    public function getPanelController(): PanelController
+    {
+        $db = $this->getDatabase();
+        return new PanelController($this->getRender(), $this->getUsuarioModel(), $this->getCategoriaModel(),
+            new PreguntaModel($db), new ReporteModel($db), new RespuestaModel($db), new SugerenciaModel($db),
+            new PartidaModel($db));
+    }
+
+    // Sección que por ahora solo muestra "EN MANTENIMIENTO"
     public function getZenitplusController(): MantenimientoController
     {
         return new MantenimientoController($this->getRender(), 'ZENIT+', 'nav_zenitplus');
@@ -122,7 +170,8 @@ class Configuration
     {
         return new JuegoService(new EstadoJuego(), new RuletaService(), $this->getCategoriaModel(),
             new PreguntaModel($this->getDatabase()), $this->getEstadisticaModel(),
-            new PartidaModel($this->getDatabase()), new PreguntaVistaModel($this->getDatabase()));
+            new PartidaModel($this->getDatabase()), new PreguntaVistaModel($this->getDatabase()),
+            new RespuestaModel($this->getDatabase()));
     }
 
     private function getPerfilService(): PerfilService
@@ -207,6 +256,7 @@ class Configuration
     {
         return new MustacheRender(function (): array {
             $usuario = Session::estaLogueado() ? $this->getUsuarioModel()->buscarPorId(Session::usuarioId()) : null;
+            $esAdmin = $usuario !== null && $usuario['rol'] === 'admin';
             return [
                 'base' => Url::base(),
                 'v' => $this->versionArchivos(), // ?v= en CSS/JS: el navegador nunca usa una versión vieja
@@ -220,6 +270,8 @@ class Configuration
                 'categorias_marca' => $usuario ? [] : $this->getCategoriaModel()->todas(),
                 'logueado' => $usuario !== null,
                 'yo' => $usuario ? $this->getPerfilService()->resumen($usuario) : null,
+                'es_admin' => $esAdmin,       // solo el admin ve "Panel" en el menú
+                'csrf' => Session::csrf(),    // token de los formularios del Panel y "Crear pregunta"
                 'flash' => Session::tomarFlash(),
                 'anio' => date('Y'),
             ];

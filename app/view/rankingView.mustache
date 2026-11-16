@@ -1,0 +1,86 @@
+{{#ranking}}
+<section class="ranking">
+    <header class="ranking-cabecera">
+        <div>
+            <p class="sobretitulo">Ranking {{#global}}global{{/global}}{{^global}}de {{pais}}{{/global}}</p>
+            <h1 class="titulo">
+                {{#global}}Todos los países{{/global}}
+                {{^global}}{{#bandera_pais}}<img class="bandera bandera-titulo" src="{{imagen}}" alt="{{emoji}}">{{/bandera_pais}}{{pais}}{{/global}}
+            </h1>
+            <p class="texto-secundario">{{total}} {{#global}}jugadores en el mundo{{/global}}{{^global}}jugadores de este país{{/global}} · ordenados por elo (puntos)</p>
+        </div>
+
+        <!-- Global / país: un selector que se envía solo al cambiar -->
+        <form method="get" action="{{base}}/ranking" class="ranking-filtro">
+            <a href="{{base}}/ranking" class="chip-filtro {{#global}}activo{{/global}}">🌎 Global</a>
+            <label class="campo">
+                <span class="sr-only">País</span>
+                <select name="pais" onchange="this.form.submit()">
+                    <option value="">Elegí un país…</option>
+                    {{#paises}}
+                    <option value="{{nombre}}" {{#elegido}}selected{{/elegido}}>{{nombre}}{{#es_mio}} (tu país){{/es_mio}} · {{jugadores}}</option>
+                    {{/paises}}
+                </select>
+            </label>
+            <noscript><button type="submit" class="btn btn-secundario btn-chico">Ver</button></noscript>
+        </form>
+    </header>
+
+    {{#mi_puesto}}
+    <div class="card ranking-mio">
+        <span class="ranking-pos">#{{posicion}}</span>
+        <div class="ranking-jugador">
+            {{> partials/avatar}}
+            <div><b>Tu puesto</b><small>{{elo}} elo · {{acierto}}% de acierto</small></div>
+        </div>
+        {{#fuera_del_top}}<small class="texto-secundario">Entrá al top para aparecer en la tabla.</small>{{/fuera_del_top}}
+    </div>
+    {{/mi_puesto}}
+
+    {{#hay_jugadores}}
+    <!-- Podio: los 3 primeros -->
+    <div class="podio">
+        {{#podio}}
+        <a href="{{base}}/perfil/ver?u={{nombre_usuario}}" class="podio-lugar podio-{{medalla}} {{#soy_yo}}es-mio{{/soy_yo}}">
+            <span class="podio-medalla">{{posicion}}</span>
+            <span class="podio-avatar">{{> partials/avatar}}</span>
+            <b class="podio-nombre">{{nombre_usuario}}</b>
+            <small>{{#bandera}}<img class="bandera" src="{{imagen}}" alt="{{emoji}}" title="{{pais}}">{{/bandera}} {{pais}}</small>
+            <span class="numero podio-elo">{{elo}}</span>
+        </a>
+        {{/podio}}
+    </div>
+
+    <!-- Tabla completa -->
+    <div class="card ranking-tabla">
+        <div class="ranking-fila ranking-titulos" aria-hidden="true">
+            <span>#</span><span>Jugador</span><span>Nivel</span><span>Acierto</span><span>Partidas</span><span>Elo</span>
+        </div>
+        {{#jugadores}}
+        <a href="{{base}}/perfil/ver?u={{nombre_usuario}}" class="ranking-fila {{#soy_yo}}es-mio{{/soy_yo}}">
+            <span class="ranking-pos {{#medalla}}pos-{{medalla}}{{/medalla}}">{{posicion}}</span>
+            <span class="ranking-jugador">
+                {{> partials/avatar}}
+                <span>
+                    <b>{{nombre_usuario}}</b>
+                    <small>{{#bandera}}<img class="bandera" src="{{imagen}}" alt="{{emoji}}" title="{{pais}}">{{/bandera}} {{ciudad}}, {{pais}}</small>
+                </span>
+            </span>
+            <span class="ranking-col-nivel">{{#nivel}}{{> partials/nivel}}{{/nivel}}</span>
+            <span class="ranking-col">{{acierto}}%</span>
+            <span class="ranking-col">{{partidas}} <small>({{victorias}} V)</small></span>
+            <b class="numero ranking-elo">{{elo}}</b>
+        </a>
+        {{/jugadores}}
+    </div>
+    {{/hay_jugadores}}
+
+    {{^hay_jugadores}}
+    <div class="card ranking-vacio">
+        <p class="subtitulo">Todavía no hay jugadores {{^global}}de {{pais}} {{/global}}en el ranking</p>
+        <p class="texto-secundario">Se entra respondiendo al menos una pregunta. ¡Jugá una partida y sé el primero!</p>
+        <a href="{{base}}/juego" class="btn btn-primario">Jugar</a>
+    </div>
+    {{/hay_jugadores}}
+</section>
+{{/ranking}}

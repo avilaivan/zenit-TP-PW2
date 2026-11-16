@@ -1,0 +1,11 @@
+<div class="pp-fila {{^activa}}pp-inactiva{{/activa}}" style="--c: {{color}}">
+    <span class="pp-id">#{{id}}</span>
+    <div class="pp-texto">
+        <b>{{enunciado}}</b>
+        <small><span class="pp-cat">{{emoji}} {{categoria}}</span> · ✓ {{correcta}}{{^activa}} · <span class="estado estado-mal">Desactivada</span>{{/activa}}</small>
+    </div>
+    <span class="pp-dato" title="Veces que se respondió">{{jugadas}}<small>jugadas</small></span>
+    <span class="pp-dato" title="Porcentaje de acierto">{{#sin_jugar}}–{{/sin_jugar}}{{^sin_jugar}}{{acierto}}%{{/sin_jugar}}<small>acierto</small></span>
+    <span class="pp-dato {{#reportes}}pp-alerta{{/reportes}}" title="Reportes pendientes">{{reportes}}<small>reportes</small></span>
+    <a class="btn btn-secundario btn-chico" href="{{base}}/panel/editar?id={{id}}&amp;volver={{volver_url}}">Editar</a>
+</div>

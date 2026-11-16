@@ -1,0 +1,62 @@
+<section class="proponer">
+    <header class="editar-cabecera">
+        <p class="sobretitulo">Crear pregunta</p>
+        <h1 class="titulo">Proponé tu pregunta</h1>
+        <p class="texto-secundario">Elegí la categoría, escribí la pregunta, la respuesta correcta y 5 incorrectas. La revisamos y, si está todo bien, la sumamos al juego.</p>
+    </header>
+
+    <form method="post" action="{{base}}/proponer/enviar" class="card formulario proponer-form">
+        <input type="hidden" name="csrf" value="{{csrf}}">
+
+        <fieldset class="campo categorias-elegir">
+            <legend>Categoría</legend>
+            <div class="categorias-opciones">
+                {{#categorias}}
+                <label class="categoria-opcion" style="--c: {{color}}">
+                    <input type="radio" name="categoria_id" value="{{id}}" {{#elegida}}checked{{/elegida}} required>
+                    <span><i>{{emoji}}</i>{{nombre}}</span>
+                </label>
+                {{/categorias}}
+            </div>
+        </fieldset>
+
+        <label class="campo">
+            <span>Pregunta <small>(10 a 255 caracteres)</small></span>
+            <textarea name="enunciado" rows="2" minlength="10" maxlength="255" placeholder="¿Cuál es el planeta más grande del sistema solar?" required>{{enunciado}}</textarea>
+        </label>
+
+        <label class="campo campo-correcta">
+            <span>✓ Respuesta correcta</span>
+            <input type="text" name="correcta" value="{{correcta}}" maxlength="150" placeholder="Júpiter" required>
+        </label>
+
+        <div class="incorrectas">
+            {{#incorrectas}}
+            <label class="campo campo-incorrecta">
+                <span>✗ Incorrecta {{numero}}</span>
+                <input type="text" name="incorrecta_{{numero}}" value="{{texto}}" maxlength="150" required>
+            </label>
+            {{/incorrectas}}
+        </div>
+
+        <p class="texto-secundario proponer-ayuda">En el juego las 6 respuestas salen mezcladas. Que las incorrectas sean creíbles, sin repetir y sin "todas las anteriores".</p>
+        <button type="submit" class="btn btn-primario">Enviar propuesta</button>
+    </form>
+
+    <div class="card">
+        <h2 class="subtitulo">Mis propuestas <small class="texto-secundario">· {{pendientes}} de {{max_pendientes}} esperando revisión</small></h2>
+        {{#mias}}
+        <div class="propuesta-mia" style="--c: {{color}}">
+            <span class="propuesta-cat">{{emoji}}</span>
+            <div>
+                <b>{{enunciado}}</b>
+                <small class="texto-secundario">{{categoria}} · ✓ {{correcta}} · {{fecha}}</small>
+            </div>
+            {{#pendiente}}<span class="estado estado-pendiente">En revisión</span>{{/pendiente}}
+            {{#aprobada}}<span class="estado estado-ok">Aprobada</span>{{/aprobada}}
+            {{#rechazada}}<span class="estado estado-mal">Rechazada</span>{{/rechazada}}
+        </div>
+        {{/mias}}
+        {{^mias}}<p class="texto-secundario">Todavía no propusiste ninguna pregunta.</p>{{/mias}}
+    </div>
+</section>

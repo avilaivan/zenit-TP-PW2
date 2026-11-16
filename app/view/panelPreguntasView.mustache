@@ -1,0 +1,25 @@
+<section class="panel">
+    {{> partials/panel-tabs}}
+
+    <form method="get" action="{{base}}/panel/preguntas" class="card panel-buscador">
+        <label class="campo"><span>Buscar</span>
+            <input type="search" name="q" value="{{buscar}}" placeholder="Texto o número de pregunta"></label>
+        <label class="campo"><span>Categoría</span>
+            <select name="categoria">
+                <option value="0">Todas</option>
+                {{#categorias}}<option value="{{id}}" {{#elegida}}selected{{/elegida}}>{{emoji}} {{nombre}}</option>{{/categorias}}
+            </select></label>
+        <label class="campo"><span>Estado</span>
+            <select name="estado">{{#filtros_estado}}<option value="{{valor}}" {{#elegida}}selected{{/elegida}}>{{texto}}</option>{{/filtros_estado}}</select></label>
+        <label class="campo"><span>Ordenar</span>
+            <select name="orden">{{#ordenes}}<option value="{{valor}}" {{#elegida}}selected{{/elegida}}>{{texto}}</option>{{/ordenes}}</select></label>
+        <button type="submit" class="btn btn-primario">Filtrar</button>
+    </form>
+
+    <div class="card">
+        <h2 class="subtitulo">{{total}} preguntas</h2>
+        {{#preguntas}}{{> partials/panel-pregunta-fila}}{{/preguntas}}
+        {{^preguntas}}<p class="texto-secundario">No hay preguntas con esos filtros.</p>{{/preguntas}}
+        {{> partials/paginacion}}
+    </div>
+</section>

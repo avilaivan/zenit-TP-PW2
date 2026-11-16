@@ -1,0 +1,34 @@
+<section class="panel">
+    {{> partials/panel-tabs}}
+
+    <form method="get" action="{{base}}/panel/usuarios" class="card panel-buscador">
+        <label class="campo"><span>Buscar</span>
+            <input type="search" name="q" value="{{buscar}}" placeholder="Usuario, nombre o email"></label>
+        <button type="submit" class="btn btn-primario">Buscar</button>
+    </form>
+
+    <div class="card">
+        <h2 class="subtitulo">{{total}} cuentas</h2>
+        <p class="texto-secundario panel-nota">Todas las cuentas nuevas son <b>jugador</b>. Solo un admin puede hacer admin a otra cuenta; los admins ven este Panel y no aparecen en el ranking.</p>
+        {{#usuarios}}
+        <div class="usuario-fila">
+            <div class="pp-texto">
+                <b><a href="{{base}}/perfil/ver?u={{nombre_usuario}}">{{nombre_usuario}}</a>{{#soy_yo}} <small class="texto-secundario">(vos)</small>{{/soy_yo}}</b>
+                <small>{{nombre_completo}} · {{email}} · {{ciudad}}, {{pais}} · desde {{fecha}}</small>
+                <small>{{puntos}} elo · {{partidas_jugadas}} partidas · {{acierto}}% acierto{{^verificado}} · <span class="estado estado-pendiente">Sin verificar</span>{{/verificado}}</small>
+            </div>
+            <span class="estado {{#es_admin}}estado-admin{{/es_admin}}{{^es_admin}}estado-ok{{/es_admin}}">{{#es_admin}}Admin{{/es_admin}}{{^es_admin}}Jugador{{/es_admin}}</span>
+            {{^soy_yo}}
+            <form method="post" action="{{base}}/panel/rol">
+                <input type="hidden" name="csrf" value="{{csrf}}">
+                <input type="hidden" name="usuario_id" value="{{id}}">
+                <input type="hidden" name="volver" value="{{volver}}">
+                {{#es_admin}}<input type="hidden" name="rol" value="jugador"><button class="btn btn-secundario btn-chico">Quitar admin</button>{{/es_admin}}
+                {{^es_admin}}<input type="hidden" name="rol" value="admin"><button class="btn btn-secundario btn-chico">Hacer admin</button>{{/es_admin}}
+            </form>
+            {{/soy_yo}}
+        </div>
+        {{/usuarios}}
+        {{> partials/paginacion}}
+    </div>
+</section>
