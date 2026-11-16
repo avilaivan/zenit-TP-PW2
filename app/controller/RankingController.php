@@ -11,8 +11,9 @@ use Session;
 /**
  * Ranking por puntos. Se puede ver sin cuenta.
  *
- *  /ranking                 → global (todos los países)
- *  /ranking?pais=Argentina  → solo ese país
+ *  /ranking                         → global (todos los países)
+ *  /ranking?region=sa               → una región (Sudamérica)
+ *  /ranking?pais=Argentina          → un país
  */
 class RankingController
 {
@@ -28,10 +29,11 @@ class RankingController
         $id = Session::usuarioId();
         $usuario = $id !== null ? $this->usuarios->buscarPorId($id) : null;
         $pais = trim((string) Request::get('pais', ''));
+        $region = trim((string) Request::get('region', ''));
 
         $this->render->renderiza('ranking', [
             'nav_ranking' => true,
-            'ranking' => $this->ranking->armar($pais, $usuario),
+            'ranking' => $this->ranking->armar($region, $pais, $usuario),
         ]);
     }
 }

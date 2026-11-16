@@ -971,7 +971,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
         text-transform: uppercase;
     }
     .nav-escritorio a:hover { color: var(--blanco); text-decoration: none; background: var(--superficie-2); }
-    .nav-escritorio a.activo { color: var(--blanco); box-shadow: inset 0 -2px 0 var(--verde); }
+    .nav-escritorio a.activo { color: var(--blanco); }
     .nav-escritorio .nav-plus { color: var(--naranja); }
     .chip-nombre { display: inline; }
 
@@ -1520,3 +1520,159 @@ a.ranking-fila:hover { text-decoration: none; background: var(--superficie-2); b
     .nav-escritorio a { padding: 8px 14px; letter-spacing: .1em; }
     .solo-ancho { display: inline; }
 }
+
+
+/* ════════════════════════════════════════════════════════════
+   Entrega 3: menú, buscador de jugadores y baneos
+   ════════════════════════════════════════════════════════════ */
+
+/* Menú de arriba: la opción activa va enmarcada completa (como las pestañas del Panel) */
+.nav-escritorio a {
+    border: 1px solid transparent;
+    border-radius: var(--radio-chico);
+    transition: border-color .15s, background .15s, color .15s;
+}
+.nav-escritorio a:hover { border-color: var(--linea); }
+.nav-escritorio a.activo {
+    color: var(--blanco);
+    border-color: var(--verde);
+    background: rgba(137, 249, 0, .08);
+    box-shadow: inset 0 -2px 0 var(--verde);
+}
+.nav-escritorio .nav-admin.activo { border-color: var(--amarillo); background: rgba(255, 212, 0, .08); box-shadow: inset 0 -2px 0 var(--amarillo); }
+.nav-escritorio .nav-plus.activo { color: var(--naranja); border-color: var(--naranja); background: rgba(255, 122, 0, .08); box-shadow: inset 0 -2px 0 var(--naranja); }
+
+/* Buscador de la barra superior: en celular es solo la lupa */
+.buscador-top { display: flex; align-items: center; margin-left: auto; }
+.buscador-top + .topbar-usuario { margin-left: 4px; }
+.buscador-top input { display: none; }
+.buscador-top button {
+    display: grid; place-items: center;
+    width: 40px; height: 40px;
+    border: 1px solid transparent; border-radius: var(--radio-chico);
+    background: none; color: var(--gris); cursor: pointer;
+}
+.buscador-top button:hover, .buscador-top.activo button { color: var(--blanco); border-color: var(--linea); }
+.buscador-top svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (min-width: 1180px) {
+    .buscador-top { position: relative; }
+    .buscador-top input {
+        display: block; width: 190px; min-height: 38px; padding: 0 38px 0 12px;
+        font-size: 14px; background: var(--superficie-2);
+    }
+    .buscador-top button { position: absolute; right: 2px; width: 34px; height: 34px; border: 0; }
+    .buscador-top.activo input { border-color: var(--verde); }
+}
+
+/* Página de búsqueda */
+.jugadores { display: grid; gap: 16px; width: min(100%, 820px); margin: 0 auto; }
+.buscador-jugadores { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+.jugador-resultado { grid-template-columns: 40px 1fr auto; }
+.jugador-resultado .ranking-jugador small { white-space: normal; flex-wrap: wrap; }
+
+/* Baneos */
+.icono-baneo { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto; border-radius: 20px; background: rgba(255, 59, 79, .1); border: 1px solid rgba(255, 59, 79, .45); color: var(--rojo); }
+.icono-baneo svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.baneo-motivo { display: grid; gap: 4px; margin: 0; padding: 12px 14px; border-radius: var(--radio-chico); background: var(--superficie-2); text-align: left; overflow-wrap: anywhere; }
+.baneo-motivo small { color: var(--gris); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.usuario-baneado .pp-texto > b a { color: var(--rojo); }
+.texto-baneo { color: #FFB3BC !important; }
+.usuario-acciones { justify-content: flex-start; align-items: flex-start; }
+.accion-desplegable > summary { list-style: none; }
+.accion-desplegable > summary::-webkit-details-marker { display: none; }
+.accion-desplegable[open] > summary { border-color: var(--rojo); color: var(--rojo); }
+.accion-form { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border-radius: var(--radio-chico); background: var(--superficie-2); border: 1px solid rgba(255, 59, 79, .35); min-width: 260px; }
+.accion-form input { min-height: 40px; font-size: 14px; background: var(--grafito); }
+@media (min-width: 720px) {
+    .usuario-fila { grid-template-columns: 1fr auto; align-items: start; }
+    .usuario-fila .estado { justify-self: end; }
+    .usuario-acciones { grid-column: 1 / -1; }
+}
+
+/* ── Ranking estilo FACEIT: tus clasificaciones, región/país y tabla ── */
+.mis-clasificaciones {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+    padding: 14px 18px; border-radius: var(--radio);
+    background: var(--superficie); border: 1px solid var(--linea);
+}
+.mis-titulo { font-size: 15px; font-weight: 800; margin-right: 6px; }
+.mi-puesto { display: inline-flex; align-items: center; gap: 7px; color: var(--blanco); font-size: 14px; }
+a.mi-puesto:hover { text-decoration: none; color: var(--verde); }
+.mi-puesto small { color: var(--gris); font-size: 12px; }
+.mi-puesto .bandera { width: 22px; }
+.sigla-region {
+    display: inline-grid; place-items: center; min-width: 28px; height: 20px; padding: 0 5px;
+    border-radius: 5px; background: var(--azul); color: #fff; font-size: 10px; font-weight: 900; letter-spacing: .04em;
+}
+
+.ranking-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.selector { position: relative; }
+.selector > summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 44px; padding: 0 14px;
+    border: 1px solid var(--linea); border-radius: var(--radio-chico);
+    background: var(--superficie); color: var(--blanco); font-size: 14px; font-weight: 600;
+    cursor: pointer; list-style: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.selector > summary::-webkit-details-marker { display: none; }
+.selector > summary::after { content: ''; flex: none; width: 7px; height: 7px; border-right: 2px solid var(--gris); border-bottom: 2px solid var(--gris); transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+.selector[open] > summary { border-color: var(--verde); }
+.selector[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.selector-lista {
+    position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; right: 0;
+    min-width: 240px; max-height: 340px; overflow-y: auto; overscroll-behavior: contain;
+    display: grid; gap: 2px; padding: 6px;
+    border: 1px solid var(--linea); border-radius: var(--radio-chico);
+    background: var(--superficie); box-shadow: var(--sombra);
+}
+.selector:last-child .selector-lista { left: auto; }
+.selector-lista a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 8px; color: var(--blanco); font-size: 14px;
+}
+.selector-lista a:hover { background: var(--superficie-2); text-decoration: none; }
+.selector-lista a.elegida { background: var(--superficie-2); color: var(--verde); font-weight: 700; }
+.selector-lista a.elegida::after { content: '✓'; margin-left: auto; }
+.selector-lista .bandera { width: 22px; }
+.selector-filtro { position: sticky; top: -6px; z-index: 1; min-height: 40px; margin: -6px -6px 4px; width: calc(100% + 12px); border-radius: var(--radio-chico) var(--radio-chico) 0 0; font-size: 14px; }
+
+/* Tabla: Rango · Jugador · País · Nivel · ELO */
+.ranking-tabla { padding: 0; overflow: hidden; }
+.ranking-tabla .ranking-fila {
+    grid-template-columns: 44px 1fr 34px 70px;
+    gap: 10px; padding: 12px 14px; border-radius: 0;
+}
+.ranking-tabla .ranking-titulos { background: var(--superficie-2); padding-top: 14px; padding-bottom: 14px; }
+.ranking-tabla .ranking-titulos span { display: block !important; }
+.ranking-tabla .ranking-titulos span:nth-child(4), .ranking-nivel, .ranking-pais small { display: none !important; }
+.ranking-tabla .ranking-titulos span:last-child { text-align: right; }
+.ranking-tabla .ranking-pos { text-align: left; padding-left: 4px; }
+.ranking-foto .avatar { width: 44px; height: 44px; border-radius: 12px; font-size: 15px; }
+.ranking-tabla .ranking-jugador b { font-size: 15px; }
+.ranking-pais { display: flex; align-items: center; gap: 8px; color: var(--gris); font-size: 13px; }
+.ranking-pais .bandera { width: 26px; }
+.ranking-tabla .ranking-elo { font-size: 17px; }
+.ranking-tabla .es-mio { border-radius: 0; }
+.ranking-separador { text-align: center; color: var(--gris); padding: 4px; border-top: 1px solid var(--linea); letter-spacing: .3em; }
+
+@media (min-width: 720px) {
+    .ranking-cabecera { grid-template-columns: 1fr minmax(420px, 520px); }
+    .ranking-tabla .ranking-fila { grid-template-columns: 80px 1fr 200px 90px 100px; padding: 14px 22px; }
+    .ranking-tabla .ranking-titulos span:nth-child(4), .ranking-nivel { display: block !important; }
+    .ranking-pais small { display: inline !important; }
+    .ranking-foto .avatar { width: 54px; height: 54px; }
+    .ranking-tabla .ranking-pos { font-size: 18px; }
+}
+@media (max-width: 480px) {
+    .ranking-filtros { grid-template-columns: 1fr; }
+    .selector:last-child .selector-lista { left: 0; }
+}
+
+/* "Tus clasificaciones": AR [bandera] 14.888 · SA [región] 49.228 · Habilidad y ELO [nivel] 1162 */
+.mis-clasificaciones { gap: 10px 26px; }
+.mi-puesto { gap: 9px; font-size: 15px; }
+.mi-puesto small { font-size: 14px; font-weight: 500; }
+.mi-puesto .numero { font-weight: 600; }
+.mi-puesto .nivel { width: 26px; height: 26px; font-size: 12px; }
+.icono-region { display: inline-grid; place-items: center; width: 24px; height: 18px; border-radius: 4px; background: var(--azul); color: #fff; }
+.icono-region svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; }

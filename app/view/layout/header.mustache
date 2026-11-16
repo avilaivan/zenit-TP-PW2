@@ -30,6 +30,15 @@
         <a href="{{base}}/zenitplus" class="nav-plus {{#nav_zenitplus}}activo{{/nav_zenitplus}}">ZENIT+</a>
     </nav>
 
+    <!-- Buscador de jugadores (por nombre de usuario) -->
+    <form method="get" action="{{base}}/jugadores" class="buscador-top {{#nav_jugadores}}activo{{/nav_jugadores}}" role="search">
+        <label class="sr-only" for="buscar-top">Buscar jugador</label>
+        <input id="buscar-top" type="search" name="u" maxlength="20" placeholder="Buscar jugador" autocomplete="off">
+        <button type="submit" aria-label="Buscar jugador">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+    </form>
+
     {{#yo}}
     <div class="topbar-usuario">
         <a href="{{base}}/perfil" class="chip-usuario">

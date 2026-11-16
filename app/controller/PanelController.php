@@ -9,6 +9,7 @@ use app\model\ReporteModel;
 use app\model\RespuestaModel;
 use app\model\SugerenciaModel;
 use app\model\UsuarioModel;
+use app\service\FotoPerfilService;
 use app\service\NivelService;
 use app\service\PreguntaValidador;
 use app\service\ReglasJuego;
@@ -36,6 +37,9 @@ use Session;
  *  POST /panel/rechazar              → descarta la propuesta
  *  GET  /panel/usuarios?q=           → cuentas y roles
  *  POST /panel/rol                   → asignar rol jugador / admin
+ *  POST /panel/banear                → banea una cuenta (hasta que se la desbanee)
+ *  POST /panel/desbanear             → le devuelve el acceso
+ *  POST /panel/eliminar              → borra la cuenta para siempre (con sus partidas y estadísticas)
  */
 class PanelController
 {
@@ -50,7 +54,8 @@ class PanelController
         private ReporteModel $reportes,
         private RespuestaModel $respuestas,
         private SugerenciaModel $sugerencias,
-        private PartidaModel $partidas
+        private PartidaModel $partidas,
+        private FotoPerfilService $fotos
     ) {
     }
 
@@ -78,6 +83,7 @@ class PanelController
                 'jugadores' => $cuentas['jugadores'] ?? 0,
                 'admins' => $cuentas['admins'] ?? 0,
                 'sin_verificar' => $cuentas['sin_verificar'] ?? 0,
+                'baneados' => $cuentas['baneados'] ?? 0,
                 'partidas' => $partidas['terminadas'],
                 'victorias' => $partidas['victorias'],
                 'respuestas' => $totales['respuestas'],
@@ -393,6 +399,8 @@ class PanelController
 
         $lista = array_map(fn($u) => $u + [
             'es_admin' => $u['rol'] === 'admin',
+            'baneado' => (int) $u['baneado'] === 1,
+            'fecha_baneo' => self::fecha($u['baneado_el'] ?? null),
             'soy_yo' => (int) $u['id'] === (int) $yo['id'],
             'verificado' => (int) $u['activo'] === 1,
             'acierto' => NivelService::porcentaje((int) $u['correctas'], (int) $u['respondidas']),
@@ -421,11 +429,64 @@ class PanelController
             Session::flash('error', 'Datos inválidos.');
         } elseif ($id === (int) $yo['id']) {
             Session::flash('error', 'No podés cambiarte el rol a vos mismo (así nunca se queda el juego sin admin).');
+        } elseif ($rol === 'admin' && (int) $usuario['baneado'] === 1) {
+            Session::flash('error', 'Primero desbaneá la cuenta.');
         } else {
             $this->usuarios->cambiarRol($id, $rol);
             Session::flash('ok', $usuario['nombre_usuario'] . ($rol === 'admin' ? ' ahora es administrador.' : ' ahora es jugador.'));
         }
         Redirect::to($this->volver('panel/usuarios'));
+    }
+
+    public function banear(): void
+    {
+        $usuario = $this->cuentaDeJugador();
+        $motivo = mb_substr(trim(preg_replace('/\s+/u', ' ', Request::texto('motivo'))), 0, 255);
+        $this->usuarios->banear((int) $usuario['id'], $motivo !== '' ? $motivo : null);
+        Session::flash('ok', $usuario['nombre_usuario'] . ' fue baneado: no puede entrar hasta que lo desbanees.');
+        Redirect::to($this->volver('panel/usuarios'));
+    }
+
+    public function desbanear(): void
+    {
+        $usuario = $this->cuentaDeJugador();
+        $this->usuarios->desbanear((int) $usuario['id']);
+        Session::flash('ok', $usuario['nombre_usuario'] . ' fue desbaneado: ya puede volver a jugar.');
+        Redirect::to($this->volver('panel/usuarios'));
+    }
+
+    public function eliminar(): void
+    {
+        $usuario = $this->cuentaDeJugador();
+        // Se pide escribir el usuario para confirmar: así no se borra nadie por un clic sin querer.
+        if (Request::texto('confirmar') !== $usuario['nombre_usuario']) {
+            Session::flash('error', 'Para eliminar escribí exactamente el nombre de usuario: ' . $usuario['nombre_usuario']);
+            Redirect::to($this->volver('panel/usuarios'));
+        }
+        $this->usuarios->eliminar((int) $usuario['id']); // partidas, estadísticas y reportes se borran solos (CASCADE)
+        $this->fotos->borrar($usuario['foto_perfil']);
+        Session::flash('ok', 'La cuenta ' . $usuario['nombre_usuario'] . ' fue eliminada.');
+        Redirect::to($this->volver('panel/usuarios'));
+    }
+
+    /**
+     * Cuenta sobre la que se banea / desbanea / elimina. Solo jugadores:
+     * nunca la propia ni la de otro admin (primero hay que quitarle el admin).
+     */
+    private function cuentaDeJugador(): array
+    {
+        $yo = $this->admin();
+        Session::exigirFormulario('panel/usuarios');
+        $usuario = $this->usuarios->buscarPorId((int) Request::post('usuario_id', 0));
+        if ($usuario === null) {
+            Session::flash('error', 'Esa cuenta no existe.');
+            Redirect::to($this->volver('panel/usuarios'));
+        }
+        if ((int) $usuario['id'] === (int) $yo['id'] || $usuario['rol'] === 'admin') {
+            Session::flash('error', 'No se puede hacer eso con una cuenta admin. Primero quitale el rol de admin.');
+            Redirect::to($this->volver('panel/usuarios'));
+        }
+        return $usuario;
     }
 
     // ════════════════════════════════════════════════

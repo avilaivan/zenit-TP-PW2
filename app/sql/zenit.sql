@@ -42,6 +42,13 @@ CREATE TABLE usuario (
     correctas            INT NOT NULL DEFAULT 0,
     partidas_jugadas     INT NOT NULL DEFAULT 0,
     partidas_ganadas     INT NOT NULL DEFAULT 0,
+    -- Baneo: la cuenta no puede entrar hasta que un admin la desbanee
+    baneado              TINYINT(1)   NOT NULL DEFAULT 0,
+    baneo_motivo         VARCHAR(255) NULL,
+    baneado_el           DATETIME     NULL,
+    -- Protección contra adivinar contraseñas: 5 intentos fallidos → bloqueo de unos minutos
+    login_fallidos       TINYINT      NOT NULL DEFAULT 0,
+    login_bloqueado_hasta DATETIME    NULL,
     creado               TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

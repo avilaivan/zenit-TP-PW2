@@ -13,6 +13,17 @@ class PaisService
 {
     private ?array $paises = null;
 
+    /** Regiones del ranking (como los servidores de los juegos online) y los países de cada una. */
+    public const REGIONES = [
+        'sa' => ['nombre' => 'Sudamérica', 'paises' => 'ar bo br cl co ec gy py pe sr uy ve'],
+        'na' => ['nombre' => 'Norte y Centroamérica', 'paises' => 'ag bs bb bz ca cr cu dm sv us gd gt ht hn jm mx ni pa pr do kn vc lc tt'],
+        'eu' => ['nombre' => 'Europa', 'paises' => 'al de ad am at az by be ba bg cy hr dk sk si es ee fi fr ge gr hu ie is it xk lv li lt lu mk mt md mc me no nl pl pt gb cz ro ru sm rs se ch tr ua va'],
+        'as' => ['nombre' => 'Asia y Medio Oriente', 'paises' => 'af sa bd bh bn bt kh qa cn kp kr ae ph in id iq ir il jp jo kz kg kw la lb my mv mn mm np om pk ps sg sy lk th tw tj tl tm uz vn ye'],
+        'af' => ['nombre' => 'África', 'paises' => 'ao dz bj bw bf bi cv cm td km cg ci eg er sz et ga gm gh gn gq gw ke ls lr ly mg mw ml ma mu mr mz na ne ng cf cd rw st sn sc sl so za sd ss tz tg tn ug dj zm zw'],
+        'oc' => ['nombre' => 'Oceanía', 'paises' => 'au fj mh sb ki fm nr nz pw pg ws to tv vu'],
+    ];
+
+
     /** Devuelve el nombre oficial de la lista ("argentina" → "Argentina") o null si no existe. */
     public function nombreValido(string $nombre): ?string
     {
@@ -43,6 +54,40 @@ class PaisService
             $emoji .= mb_chr(0x1F1E6 + ord($letra) - ord('A'), 'UTF-8');
         }
         return $emoji;
+    }
+
+    /** Código de región ("sa") de un país, o null. */
+    public function region(string $nombrePais): ?string
+    {
+        $pais = $this->buscar($nombrePais);
+        if ($pais === null) {
+            return null;
+        }
+        foreach (self::REGIONES as $clave => $region) {
+            if (in_array($pais['codigo'], explode(' ', $region['paises']), true)) {
+                return $clave;
+            }
+        }
+        return null;
+    }
+
+    /** Nombres oficiales de los países de una región (para filtrar el ranking). */
+    public function nombresDeRegion(string $region): array
+    {
+        $codigos = explode(' ', self::REGIONES[$region]['paises'] ?? '');
+        return array_values(array_map(
+            fn($p) => $p['nombre'],
+            array_filter($this->lista(), fn($p) => in_array($p['codigo'], $codigos, true))
+        ));
+    }
+
+    /** Todos los países (ordenados por nombre), opcionalmente solo los de una región. */
+    public function todos(?string $region = null): array
+    {
+        $codigos = $region !== null ? explode(' ', self::REGIONES[$region]['paises'] ?? '') : null;
+        $lista = array_filter($this->lista(), fn($p) => $codigos === null || in_array($p['codigo'], $codigos, true));
+        usort($lista, fn($a, $b) => strcmp(self::normalizar($a['nombre']), self::normalizar($b['nombre'])));
+        return array_values($lista);
     }
 
     // ── Privados ──────────────────────────────────────

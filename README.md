@@ -14,13 +14,26 @@ PHP + MySQL con MVC propio (sin frameworks) y vistas Mustache. Responsive: la mi
 | Juego **individual (offline)**: ruleta, vidas, letras Z·E·N·I·T, categoría Z | |
 | **Ranking** por elo: global (todos los países) o de un país, con podio y tu puesto | |
 | **Crear pregunta**: los jugadores proponen preguntas (categoría + 6 respuestas) | |
-| **Panel de administración** (solo rol admin): reportes, propuestas, preguntas (editar / desactivar), actividad, usuarios y roles | |
+| **Panel de administración** (solo rol admin): reportes, propuestas, preguntas (editar / desactivar), actividad, usuarios y roles, **banear / desbanear / eliminar cuentas** | |
+| **Buscar jugadores** por nombre de usuario (lupa arriba) para ver su perfil y estadísticas | |
 | 8 categorías × 40 preguntas = **320** (6 opciones, por tiempo) | |
 
 ## Roles
 
 - **Jugador**: todas las cuentas nuevas. Ven Jugar, Ranking, Crear pregunta, Perfil y ZENIT+.
-- **Admin**: además ven **Panel**. Solo un admin puede hacer admin a otra cuenta (Panel → Usuarios y roles). Los admins no aparecen en el ranking.
+- **Admin**: además ven **Panel**. Solo un admin puede hacer admin a otra cuenta (Panel → Usuarios y roles). Los admins pueden jugar pero **no rankean**, y su perfil es privado (no aparece en el buscador ni se puede abrir).
+- **Baneado**: no puede entrar ni jugar; ve "Cuenta suspendida" (con el motivo) hasta que un admin lo desbanee.
+
+## Seguridad
+
+- Toda la partida vive en el servidor (sesión): el navegador nunca recibe la respuesta correcta antes de responder, y los puntos los suma solo el servidor. El reloj de 20 s también lo controla el servidor.
+- Consultas preparadas (PDO) en todo el código; los ORDER BY usan listas cerradas.
+- Mustache escapa todo lo que se muestra (sin `{{{ }}}`); el juego usa `textContent`.
+- Formularios del Panel y de "Crear pregunta" con token CSRF; acciones solo por POST; la API del juego solo acepta JSON.
+- Cookie de sesión `HttpOnly`, `SameSite=Lax` y `Secure` con HTTPS; modo estricto de sesiones; la sesión se cierra sola si la cuenta se borra, la banean o cambia la contraseña.
+- Login: 5 contraseñas mal seguidas → la cuenta queda bloqueada 10 minutos.
+- Cabeceras `X-Frame-Options`, `X-Content-Type-Options` y `Referrer-Policy`; en producción no se muestran errores de PHP.
+- Fotos: se revisa el contenido real, se re-guardan como JPG con nombre aleatorio y la carpeta no ejecuta scripts.
 - Cuenta inicial: **admin** / **Zenit#Admin2026** (cambiá la contraseña después de entrar).
 
 ## Cómo se juega
@@ -57,6 +70,8 @@ Los códigos (registro, cambio y recuperación de contraseña, baja de cuenta) y
    C:\xampp\php\php.exe herramientas\probar_mail.php tucorreo@gmail.com
    ```
 
+**Que no lleguen a spam:** usá el mismo Gmail en `smtp_usuario` y `mail_remitente` (Gmail los firma con SPF/DKIM solo si coinciden). Los mails salen con versión HTML + texto plano. El Gmail de ZENIT es nuevo: los primeros mails pueden caer en spam hasta que algunos destinatarios toquen **"No es spam"** o agreguen el remitente a sus contactos.
+
 **Si da error de TLS/certificados en XAMPP:** descargá `cacert.pem` de https://curl.se/ca/cacert.pem,
 guardalo en `C:\xampp\php\extras\ssl\cacert.pem` y en `C:\xampp\php\php.ini` poné
 `openssl.cafile="C:\xampp\php\extras\ssl\cacert.pem"`. Reiniciá Apache.
@@ -78,6 +93,10 @@ Cada `git push` a `main` sube la web a InfinityFree por FTP (`.github/workflows/
 ### Pasar una base existente a la entrega 2
 
 `app/sql/entrega2.sql` crea las tablas nuevas (`respuesta`, `pregunta_sugerida`), deja los roles en jugador/admin y suma el código "recuperar". **Borra todas las cuentas** (y sus partidas, estadísticas y reportes) y deja solo la cuenta **admin**. Las preguntas no se tocan. Importalo una vez en XAMPP y una vez en InfinityFree.
+
+### Entrega 3 (baneos y bloqueo del login)
+
+`app/sql/entrega3.sql` agrega columnas a `usuario` (baneo y bloqueo por intentos fallidos). No borra nada y se puede importar más de una vez. Importalo **después** de `entrega2.sql`.
 
 ### Sumar preguntas sin borrar cuentas
 

@@ -63,12 +63,18 @@ class PerfilController
     {
         $usuario = $this->usuarios->buscarPorNombreUsuario((string) Request::get('u', ''));
 
-        if ($usuario === null || !(int) $usuario['activo']) {
-            Session::flash('error', 'Ese jugador no existe.');
-            Redirect::to('');
-        }
-        if ((int) $usuario['id'] === Session::usuarioId()) {
+        if ($usuario !== null && (int) $usuario['id'] === Session::usuarioId()) {
             Redirect::to('perfil');
+        }
+        // Los admins tienen un perfil privado; los baneados y sin verificar tampoco se muestran
+        // (un admin sí puede verlos, para revisar cuentas desde el Panel).
+        $visitante = Session::usuarioId() !== null ? $this->usuarios->buscarPorId(Session::usuarioId()) : null;
+        $soyAdmin = $visitante !== null && $visitante['rol'] === 'admin';
+        $oculto = $usuario === null || !(int) $usuario['activo'] || (int) ($usuario['baneado'] ?? 0) === 1
+            || $usuario['rol'] !== 'jugador';
+        if ($usuario === null || ($oculto && !$soyAdmin)) {
+            Session::flash('error', 'Ese jugador no existe.');
+            Redirect::to('jugadores');
         }
         $this->render->renderiza('perfil', [
             'es_propio' => false,

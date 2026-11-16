@@ -9,23 +9,61 @@
 
     <div class="card">
         <h2 class="subtitulo">{{total}} cuentas</h2>
-        <p class="texto-secundario panel-nota">Todas las cuentas nuevas son <b>jugador</b>. Solo un admin puede hacer admin a otra cuenta; los admins ven este Panel y no aparecen en el ranking.</p>
+        <p class="texto-secundario panel-nota">Todas las cuentas nuevas son <b>jugador</b>. Solo un admin puede hacer admin a otra cuenta; los admins ven este Panel, pueden jugar pero no rankean y su perfil es privado. Una cuenta baneada no puede entrar hasta que la desbanees.</p>
         {{#usuarios}}
-        <div class="usuario-fila">
+        <div class="usuario-fila {{#baneado}}usuario-baneado{{/baneado}}">
             <div class="pp-texto">
                 <b><a href="{{base}}/perfil/ver?u={{nombre_usuario}}">{{nombre_usuario}}</a>{{#soy_yo}} <small class="texto-secundario">(vos)</small>{{/soy_yo}}</b>
                 <small>{{nombre_completo}} · {{email}} · {{ciudad}}, {{pais}} · desde {{fecha}}</small>
                 <small>{{puntos}} elo · {{partidas_jugadas}} partidas · {{acierto}}% acierto{{^verificado}} · <span class="estado estado-pendiente">Sin verificar</span>{{/verificado}}</small>
+                {{#baneado}}<small class="texto-baneo">⛔ Baneado el {{fecha_baneo}}{{#baneo_motivo}} · Motivo: {{baneo_motivo}}{{/baneo_motivo}}</small>{{/baneado}}
             </div>
-            <span class="estado {{#es_admin}}estado-admin{{/es_admin}}{{^es_admin}}estado-ok{{/es_admin}}">{{#es_admin}}Admin{{/es_admin}}{{^es_admin}}Jugador{{/es_admin}}</span>
+            <span class="estado {{#es_admin}}estado-admin{{/es_admin}}{{^es_admin}}{{#baneado}}estado-mal{{/baneado}}{{^baneado}}estado-ok{{/baneado}}{{/es_admin}}">{{#es_admin}}Admin{{/es_admin}}{{^es_admin}}{{#baneado}}Baneado{{/baneado}}{{^baneado}}Jugador{{/baneado}}{{/es_admin}}</span>
             {{^soy_yo}}
-            <form method="post" action="{{base}}/panel/rol">
-                <input type="hidden" name="csrf" value="{{csrf}}">
-                <input type="hidden" name="usuario_id" value="{{id}}">
-                <input type="hidden" name="volver" value="{{volver}}">
-                {{#es_admin}}<input type="hidden" name="rol" value="jugador"><button class="btn btn-secundario btn-chico">Quitar admin</button>{{/es_admin}}
-                {{^es_admin}}<input type="hidden" name="rol" value="admin"><button class="btn btn-secundario btn-chico">Hacer admin</button>{{/es_admin}}
-            </form>
+            <div class="acciones usuario-acciones">
+                {{^baneado}}
+                <form method="post" action="{{base}}/panel/rol">
+                    <input type="hidden" name="csrf" value="{{csrf}}">
+                    <input type="hidden" name="usuario_id" value="{{id}}">
+                    <input type="hidden" name="volver" value="{{volver}}">
+                    {{#es_admin}}<input type="hidden" name="rol" value="jugador"><button class="btn btn-secundario btn-chico">Quitar admin</button>{{/es_admin}}
+                    {{^es_admin}}<input type="hidden" name="rol" value="admin"><button class="btn btn-secundario btn-chico">Hacer admin</button>{{/es_admin}}
+                </form>
+                {{/baneado}}
+                {{^es_admin}}
+                {{#baneado}}
+                <form method="post" action="{{base}}/panel/desbanear">
+                    <input type="hidden" name="csrf" value="{{csrf}}">
+                    <input type="hidden" name="usuario_id" value="{{id}}">
+                    <input type="hidden" name="volver" value="{{volver}}">
+                    <button class="btn btn-primario btn-chico">Desbanear</button>
+                </form>
+                {{/baneado}}
+                {{^baneado}}
+                <details class="accion-desplegable">
+                    <summary class="btn btn-secundario btn-chico">⛔ Banear</summary>
+                    <form method="post" action="{{base}}/panel/banear" class="accion-form">
+                        <input type="hidden" name="csrf" value="{{csrf}}">
+                        <input type="hidden" name="usuario_id" value="{{id}}">
+                        <input type="hidden" name="volver" value="{{volver}}">
+                        <input type="text" name="motivo" maxlength="255" placeholder="Motivo (lo ve el jugador, opcional)">
+                        <button class="btn btn-peligro btn-chico">Banear hasta que lo desbanee</button>
+                    </form>
+                </details>
+                {{/baneado}}
+                <details class="accion-desplegable">
+                    <summary class="btn btn-secundario btn-chico">✕ Eliminar</summary>
+                    <form method="post" action="{{base}}/panel/eliminar" class="accion-form">
+                        <input type="hidden" name="csrf" value="{{csrf}}">
+                        <input type="hidden" name="usuario_id" value="{{id}}">
+                        <input type="hidden" name="volver" value="{{volver}}">
+                        <small class="texto-secundario">Se borra para siempre con sus partidas y estadísticas. Escribí <b>{{nombre_usuario}}</b> para confirmar:</small>
+                        <input type="text" name="confirmar" maxlength="20" autocomplete="off" required placeholder="{{nombre_usuario}}">
+                        <button class="btn btn-peligro btn-chico">Eliminar cuenta</button>
+                    </form>
+                </details>
+                {{/es_admin}}
+            </div>
             {{/soy_yo}}
         </div>
         {{/usuarios}}

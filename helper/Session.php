@@ -12,6 +12,7 @@ class Session
         session_regenerate_id(true);
         $_SESSION['usuario_id'] = (int) $usuario['id'];
         $_SESSION['usuario_huella'] = self::huella($usuario);
+        unset($_SESSION['suspension']);
     }
 
     /**
@@ -21,6 +22,20 @@ class Session
     public static function huella(array $usuario): string
     {
         return hash('sha256', $usuario['id'] . '|' . $usuario['password'] . '|' . ($usuario['creado'] ?? ''));
+    }
+
+    /**
+     * Cuenta baneada: se cierra la sesión y se recuerda el motivo para la pantalla /suspendida.
+     */
+    public static function suspender(array $usuario): void
+    {
+        unset($_SESSION['usuario_id'], $_SESSION['usuario_huella'], $_SESSION['zenit_partida']);
+        session_regenerate_id(true);
+        $_SESSION['suspension'] = [
+            'usuario' => $usuario['nombre_usuario'],
+            'motivo' => $usuario['baneo_motivo'] ?? null,
+            'fecha' => !empty($usuario['baneado_el']) ? date('d/m/Y', strtotime($usuario['baneado_el'])) : null,
+        ];
     }
 
     /** Después de cambiar la contraseña: esta sesión sigue, las demás quedan cerradas. */
@@ -38,7 +53,7 @@ class Session
         if (self::usuarioId() === null) {
             return;
         }
-        $valida = $usuario !== null && (int) $usuario['activo'] === 1
+        $valida = $usuario !== null && (int) $usuario['activo'] === 1 && (int) ($usuario['baneado'] ?? 0) === 0
             && hash_equals((string) ($_SESSION['usuario_huella'] ?? ''), self::huella($usuario));
         if (!$valida) {
             unset($_SESSION['usuario_id'], $_SESSION['usuario_huella'], $_SESSION['zenit_partida']);
@@ -63,6 +78,9 @@ class Session
     public static function requerirLogin(string $mensaje = 'Iniciá sesión o creá una cuenta para continuar.'): int
     {
         $id = self::usuarioId();
+        if ($id === null && is_array(self::get('suspension'))) {
+            Redirect::to('suspendida'); // cuenta baneada: no tiene sentido pedirle que inicie sesión
+        }
         if ($id === null) {
             if (!Request::esPost()) { // un formulario a medias no se repite después del login
                 self::set('volver', self::rutaActual());

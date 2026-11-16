@@ -1,0 +1,37 @@
+<section class="jugadores">
+    <header class="editar-cabecera">
+        <p class="sobretitulo">Buscar jugadores</p>
+        <h1 class="titulo">Encontrá un perfil</h1>
+        <p class="texto-secundario">Buscá por <b>nombre de usuario</b> y mirá sus estadísticas.</p>
+    </header>
+
+    <form method="get" action="{{base}}/jugadores" class="card buscador-jugadores" role="search">
+        <label class="campo">
+            <span class="sr-only">Nombre de usuario</span>
+            <input type="search" name="u" value="{{texto}}" maxlength="20" pattern="[A-Za-z0-9_.]*" autocomplete="off"
+                   placeholder="Ej: valen_10" autofocus>
+        </label>
+        <button type="submit" class="btn btn-primario">Buscar</button>
+    </form>
+
+    {{#corto}}<p class="texto-secundario">Escribí al menos {{min_letras}} letras.</p>{{/corto}}
+
+    {{#buscando}}
+    <div class="card">
+        {{#resultados}}
+        <a href="{{base}}/perfil/ver?u={{nombre_usuario}}" class="ranking-fila jugador-resultado {{#soy_yo}}es-mio{{/soy_yo}}">
+            <span class="ranking-col-nivel-siempre">{{#nivel}}{{> partials/nivel}}{{/nivel}}</span>
+            <span class="ranking-jugador">
+                {{> partials/avatar}}
+                <span>
+                    <b>{{nombre_usuario}}{{#soy_yo}} <small class="texto-secundario">(vos)</small>{{/soy_yo}}</b>
+                    <small>{{#bandera}}<img class="bandera" src="{{imagen}}" alt="{{emoji}}" title="{{pais}}">{{/bandera}} {{ciudad}}, {{pais}} · {{acierto}}% acierto · {{partidas}} partidas</small>
+                </span>
+            </span>
+            <b class="numero ranking-elo">{{elo}}</b>
+        </a>
+        {{/resultados}}
+        {{^resultados}}<p class="texto-secundario">No hay ningún jugador cuyo usuario empiece con "{{texto}}".</p>{{/resultados}}
+    </div>
+    {{/buscando}}
+</section>

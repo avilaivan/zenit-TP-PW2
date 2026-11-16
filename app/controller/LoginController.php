@@ -14,6 +14,9 @@ use Session;
  */
 class LoginController
 {
+    private const MAX_INTENTOS = 5;      // contraseñas mal seguidas…
+    private const MINUTOS_BLOQUEO = 10;  // …y la cuenta queda bloqueada estos minutos
+
     public function __construct(
         private MustacheRender $render,
         private UsuarioModel $usuarios,
@@ -38,13 +41,26 @@ class LoginController
         $password = (string) Request::post('password', '');
         $usuario = $usuarioOEmail !== '' ? $this->usuarios->buscarParaLogin($usuarioOEmail) : null;
 
-        if ($usuario === null || !password_verify($password, $usuario['password'])) {
-            $this->render->renderiza('login', [
-                'pantalla_auth' => true,
-                'error' => 'Usuario o contraseña incorrectos.',
-                'usuario' => $usuarioOEmail,
-            ]);
+        // Fuerza bruta: después de MAX_INTENTOS contraseñas mal, la cuenta queda bloqueada unos minutos.
+        $bloqueo = $usuario && !empty($usuario['login_bloqueado_hasta']) ? strtotime($usuario['login_bloqueado_hasta']) - time() : 0;
+        if ($bloqueo > 0) {
+            $this->error($usuarioOEmail, 'Demasiados intentos fallidos. Probá de nuevo en ' . (int) ceil($bloqueo / 60) . ' minuto(s) o recuperá tu contraseña.');
             return;
+        }
+
+        if ($usuario === null || !password_verify($password, $usuario['password'])) {
+            if ($usuario !== null) {
+                $this->usuarios->registrarLoginFallido((int) $usuario['id'], self::MAX_INTENTOS, self::MINUTOS_BLOQUEO);
+            }
+            $this->error($usuarioOEmail, 'Usuario o contraseña incorrectos.');
+            return;
+        }
+        $this->usuarios->limpiarLoginFallidos((int) $usuario['id']);
+
+        // Cuenta baneada: no entra. Ve la pantalla de cuenta suspendida.
+        if ((int) ($usuario['baneado'] ?? 0) === 1) {
+            Session::suspender($usuario);
+            Redirect::to('suspendida');
         }
 
         // Cuenta sin verificar: le mandamos un código nuevo y lo llevamos a validarlo.
@@ -69,6 +85,11 @@ class LoginController
 
         Session::iniciar($usuario);
         Redirect::to(Session::tomarDestino()); // ej: tocó JUGAR sin cuenta → vuelve al juego
+    }
+
+    private function error(string $usuario, string $mensaje): void
+    {
+        $this->render->renderiza('login', ['pantalla_auth' => true, 'error' => $mensaje, 'usuario' => $usuario]);
     }
 
     public function logout(): void

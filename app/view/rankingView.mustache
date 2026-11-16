@@ -1,86 +1,110 @@
 {{#ranking}}
 <section class="ranking">
+
+    <!-- ═══ Tus clasificaciones: país · región · global · elo ═══ -->
+    {{#mis_clasificaciones}}
+    <div class="mis-clasificaciones">
+        <b class="mis-titulo">Tus clasificaciones</b>
+        <a href="{{base}}/ranking?pais={{pais}}" class="mi-puesto" title="Tu puesto en {{pais}}">
+            <small>{{codigo_pais}}</small>{{#bandera}}<img class="bandera" src="{{imagen}}" alt="{{emoji}}">{{/bandera}}<span class="numero">{{puesto_pais}}</span>
+        </a>
+        {{#region}}
+        <a href="{{base}}/ranking?region={{region_clave}}" class="mi-puesto" title="Tu puesto en {{region_nombre}}">
+            <small>{{region}}</small><span class="icono-region" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.6 2.5 13.4 0 16M12 4c-2.5 2.6-2.5 13.4 0 16"/></svg></span><span class="numero">{{puesto_region}}</span>
+        </a>
+        {{/region}}
+        <span class="mi-puesto" title="Tu nivel (habilidad) y tu ELO">
+            <small>Habilidad y ELO</small>{{#nivel}}{{> partials/nivel}}{{/nivel}}<span class="numero">{{elo}}</span>
+        </span>
+    </div>
+    {{/mis_clasificaciones}}
+
+    <!-- ═══ Título + filtros (región y país) ═══ -->
     <header class="ranking-cabecera">
         <div>
-            <p class="sobretitulo">Ranking {{#global}}global{{/global}}{{^global}}de {{pais}}{{/global}}</p>
-            <h1 class="titulo">
-                {{#global}}Todos los países{{/global}}
-                {{^global}}{{#bandera_pais}}<img class="bandera bandera-titulo" src="{{imagen}}" alt="{{emoji}}">{{/bandera_pais}}{{pais}}{{/global}}
-            </h1>
-            <p class="texto-secundario">{{total}} {{#global}}jugadores en el mundo{{/global}}{{^global}}jugadores de este país{{/global}} · ordenados por elo (puntos)</p>
+            <p class="sobretitulo">Clasificaciones · {{alcance}}</p>
+            <h1 class="titulo">{{#bandera_pais}}<img class="bandera bandera-titulo" src="{{imagen}}" alt="{{emoji}}">{{/bandera_pais}}{{titulo}}</h1>
+            <p class="texto-secundario">{{total}} jugadores · ordenados por ELO</p>
         </div>
 
-        <!-- Global / país: un selector que se envía solo al cambiar -->
-        <form method="get" action="{{base}}/ranking" class="ranking-filtro">
-            <a href="{{base}}/ranking" class="chip-filtro {{#global}}activo{{/global}}">🌎 Global</a>
-            <label class="campo">
-                <span class="sr-only">País</span>
-                <select name="pais" onchange="this.form.submit()">
-                    <option value="">Elegí un país…</option>
+        <div class="ranking-filtros">
+            <!-- Región -->
+            <details class="selector" data-selector>
+                <summary>{{region_elegida}}</summary>
+                <div class="selector-lista">
+                    {{#regiones}}
+                    <a href="{{base}}/ranking{{#clave}}?region={{clave}}{{/clave}}" class="{{#elegida}}elegida{{/elegida}}">
+                        <span class="sigla-region">{{sigla}}</span>{{nombre}}
+                    </a>
+                    {{/regiones}}
+                </div>
+            </details>
+
+            <!-- País: TODOS los países (o los de la región elegida). Se busca con scroll o escribiendo. -->
+            <details class="selector" data-selector>
+                <summary>{{pais_elegido}}</summary>
+                <div class="selector-lista">
+                    <input type="search" class="selector-filtro" placeholder="Escribí tu país…" autocomplete="off" data-filtro>
+                    <a href="{{base}}/ranking{{#region_clave}}?region={{region_clave}}{{/region_clave}}">🌎 Todos los países</a>
                     {{#paises}}
-                    <option value="{{nombre}}" {{#elegido}}selected{{/elegido}}>{{nombre}}{{#es_mio}} (tu país){{/es_mio}} · {{jugadores}}</option>
+                    <a href="{{base}}/ranking?pais={{nombre}}" class="{{#elegido}}elegida{{/elegido}}" data-nombre="{{nombre}}">
+                        <img class="bandera" src="{{imagen}}" alt="" loading="lazy">{{nombre}}
+                    </a>
                     {{/paises}}
-                </select>
-            </label>
-            <noscript><button type="submit" class="btn btn-secundario btn-chico">Ver</button></noscript>
-        </form>
+                </div>
+            </details>
+        </div>
     </header>
 
-    {{#mi_puesto}}
-    <div class="card ranking-mio">
-        <span class="ranking-pos">#{{posicion}}</span>
-        <div class="ranking-jugador">
-            {{> partials/avatar}}
-            <div><b>Tu puesto</b><small>{{elo}} elo · {{acierto}}% de acierto</small></div>
-        </div>
-        {{#fuera_del_top}}<small class="texto-secundario">Entrá al top para aparecer en la tabla.</small>{{/fuera_del_top}}
-    </div>
-    {{/mi_puesto}}
-
+    <!-- ═══ Tabla: Rango · Jugador (foto + nombre) · País · Nivel · ELO ═══ -->
     {{#hay_jugadores}}
-    <!-- Podio: los 3 primeros -->
-    <div class="podio">
-        {{#podio}}
-        <a href="{{base}}/perfil/ver?u={{nombre_usuario}}" class="podio-lugar podio-{{medalla}} {{#soy_yo}}es-mio{{/soy_yo}}">
-            <span class="podio-medalla">{{posicion}}</span>
-            <span class="podio-avatar">{{> partials/avatar}}</span>
-            <b class="podio-nombre">{{nombre_usuario}}</b>
-            <small>{{#bandera}}<img class="bandera" src="{{imagen}}" alt="{{emoji}}" title="{{pais}}">{{/bandera}} {{pais}}</small>
-            <span class="numero podio-elo">{{elo}}</span>
-        </a>
-        {{/podio}}
-    </div>
-
-    <!-- Tabla completa -->
     <div class="card ranking-tabla">
         <div class="ranking-fila ranking-titulos" aria-hidden="true">
-            <span>#</span><span>Jugador</span><span>Nivel</span><span>Acierto</span><span>Partidas</span><span>Elo</span>
+            <span>Rango</span><span>Jugador</span><span>País</span><span>Nivel</span><span>ELO</span>
         </div>
-        {{#jugadores}}
-        <a href="{{base}}/perfil/ver?u={{nombre_usuario}}" class="ranking-fila {{#soy_yo}}es-mio{{/soy_yo}}">
-            <span class="ranking-pos {{#medalla}}pos-{{medalla}}{{/medalla}}">{{posicion}}</span>
-            <span class="ranking-jugador">
-                {{> partials/avatar}}
-                <span>
-                    <b>{{nombre_usuario}}</b>
-                    <small>{{#bandera}}<img class="bandera" src="{{imagen}}" alt="{{emoji}}" title="{{pais}}">{{/bandera}} {{ciudad}}, {{pais}}</small>
-                </span>
-            </span>
-            <span class="ranking-col-nivel">{{#nivel}}{{> partials/nivel}}{{/nivel}}</span>
-            <span class="ranking-col">{{acierto}}%</span>
-            <span class="ranking-col">{{partidas}} <small>({{victorias}} V)</small></span>
-            <b class="numero ranking-elo">{{elo}}</b>
-        </a>
-        {{/jugadores}}
+        {{#jugadores}}{{> partials/ranking-fila}}{{/jugadores}}
+        {{#mi_fila_fuera}}
+        <div class="ranking-separador" aria-hidden="true">···</div>
+        {{> partials/ranking-fila}}
+        {{/mi_fila_fuera}}
     </div>
     {{/hay_jugadores}}
 
     {{^hay_jugadores}}
     <div class="card ranking-vacio">
-        <p class="subtitulo">Todavía no hay jugadores {{^global}}de {{pais}} {{/global}}en el ranking</p>
-        <p class="texto-secundario">Se entra respondiendo al menos una pregunta. ¡Jugá una partida y sé el primero!</p>
+        <p class="subtitulo">Todavía no hay jugadores en {{titulo}}</p>
+        <p class="texto-secundario">Se entra al ranking respondiendo al menos una pregunta. ¡Jugá una partida y sé el primero!</p>
         <a href="{{base}}/juego" class="btn btn-primario">Jugar</a>
     </div>
     {{/hay_jugadores}}
 </section>
 {{/ranking}}
+
+<script>
+    // Selectores del ranking: se cierran al tocar afuera, y el de país se filtra escribiendo.
+    (function () {
+        var selectores = document.querySelectorAll('[data-selector]');
+        document.addEventListener('click', function (e) {
+            selectores.forEach(function (s) { if (!s.contains(e.target)) { s.open = false; } });
+        });
+        selectores.forEach(function (s) {
+            s.addEventListener('toggle', function () {
+                if (!s.open) { return; }
+                selectores.forEach(function (otro) { if (otro !== s) { otro.open = false; } });
+                var filtro = s.querySelector('[data-filtro]');
+                var elegida = s.querySelector('.elegida');
+                if (filtro) { filtro.focus(); }
+                if (elegida) { elegida.scrollIntoView({ block: 'center' }); }
+            });
+            var filtro = s.querySelector('[data-filtro]');
+            if (!filtro) { return; }
+            var sinAcentos = function (t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+            filtro.addEventListener('input', function () {
+                var q = sinAcentos(filtro.value.trim());
+                s.querySelectorAll('[data-nombre]').forEach(function (a) {
+                    a.hidden = q !== '' && sinAcentos(a.dataset.nombre).indexOf(q) === -1;
+                });
+            });
+        });
+    })();
+</script>

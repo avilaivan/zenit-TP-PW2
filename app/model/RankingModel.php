@@ -7,21 +7,22 @@ use MyDatabase;
 /**
  * Ranking de jugadores por puntos (el "elo" del perfil).
  *
- * Entran solo cuentas verificadas, con rol jugador y que jugaron al menos una pregunta.
+ * Entran solo cuentas verificadas, con rol jugador, sin baneo y que jugaron al menos una pregunta.
+ * Los admins pueden jugar pero NUNCA rankean (es un perfil privado del staff).
  * Desempate: más respuestas correctas y, si siguen iguales, el que se registró primero.
- * $pais = null → ranking global (todos los países).
+ * $paises = null → ranking global; ["Argentina"] → de un país; los países de una región → de esa región.
  */
 class RankingModel
 {
-    private const BASE = "FROM usuario WHERE activo = 1 AND rol = 'jugador' AND respondidas > 0";
+    private const BASE = "FROM usuario WHERE activo = 1 AND rol = 'jugador' AND baneado = 0 AND respondidas > 0";
 
     public function __construct(private MyDatabase $db)
     {
     }
 
-    public function top(?string $pais, int $cantidad): array
+    public function top(?array $paises, int $cantidad): array
     {
-        [$filtro, $parametros] = self::filtroPais($pais);
+        [$filtro, $parametros] = self::filtroPaises($paises);
         $cantidad = max(1, min(200, $cantidad));
         return $this->db->queryAll(
             'SELECT id, nombre_usuario, nombre_completo, foto_perfil, pais, ciudad, puntos, respondidas, correctas,
@@ -32,22 +33,23 @@ class RankingModel
         );
     }
 
-    public function total(?string $pais): int
+    public function total(?array $paises): int
     {
-        [$filtro, $parametros] = self::filtroPais($pais);
+        [$filtro, $parametros] = self::filtroPaises($paises);
         return (int) $this->db->queryOne('SELECT COUNT(*) AS n ' . self::BASE . $filtro, $parametros)['n'];
     }
 
     /** Posición del jugador en ese ranking (null si no entra: no jugó o no es jugador). */
-    public function posicion(array $usuario, ?string $pais): ?int
+    public function posicion(array $usuario, ?array $paises): ?int
     {
-        if ((int) $usuario['activo'] !== 1 || $usuario['rol'] !== 'jugador' || (int) $usuario['respondidas'] === 0) {
+        if ((int) $usuario['activo'] !== 1 || $usuario['rol'] !== 'jugador' || (int) ($usuario['baneado'] ?? 0) === 1
+            || (int) $usuario['respondidas'] === 0) {
             return null;
         }
-        if ($pais !== null && $usuario['pais'] !== $pais) {
+        if ($paises !== null && !in_array($usuario['pais'], $paises, true)) {
             return null;
         }
-        [$filtro, $parametros] = self::filtroPais($pais);
+        [$filtro, $parametros] = self::filtroPaises($paises);
         $puntos = (int) $usuario['puntos'];
         $correctas = (int) $usuario['correctas'];
         $adelante = $this->db->queryOne(
@@ -66,8 +68,14 @@ class RankingModel
         );
     }
 
-    private static function filtroPais(?string $pais): array
+    private static function filtroPaises(?array $paises): array
     {
-        return $pais === null ? ['', []] : [' AND pais = ?', [$pais]];
+        if ($paises === null) {
+            return ['', []];
+        }
+        if ($paises === []) {
+            return [' AND 1 = 0', []];
+        }
+        return [' AND pais IN (' . implode(',', array_fill(0, count($paises), '?')) . ')', array_values($paises)];
     }
 }

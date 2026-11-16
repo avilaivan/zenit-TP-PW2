@@ -102,6 +102,7 @@ class RecuperarController
         $this->usuarios->actualizarPasswordHash((int) $usuario['id'], password_hash($nueva, PASSWORD_DEFAULT));
         // El código llegó a su mail: eso también prueba que el email es suyo.
         $this->usuarios->activar((int) $usuario['id']);
+        $this->usuarios->limpiarLoginFallidos((int) $usuario['id']); // si estaba bloqueado por intentos, se libera
         $this->correo->passwordCambiada($usuario);
 
         Session::borrar('recuperar_id');

@@ -40,6 +40,38 @@ class UsuarioModel
         return $this->db->queryOne('SELECT * FROM usuario WHERE email = ?', [$email]);
     }
 
+    /**
+     * Buscador de perfiles: SOLO por nombre de usuario (empieza con…).
+     * Nunca muestra admins, baneados ni cuentas sin verificar.
+     */
+    public function buscarJugadores(string $texto, int $cantidad = 20): array
+    {
+        $cantidad = max(1, min(50, $cantidad));
+        return $this->db->queryAll(
+            "SELECT * FROM usuario
+             WHERE activo = 1 AND rol = 'jugador' AND baneado = 0 AND nombre_usuario LIKE ?
+             ORDER BY nombre_usuario = ? DESC, puntos DESC, nombre_usuario ASC
+             LIMIT $cantidad",
+            [addcslashes($texto, '%_\\') . '%', $texto]
+        );
+    }
+
+    // ── Protección del login (fuerza bruta) ───────────
+
+    public function registrarLoginFallido(int $id, int $maximo, int $minutosBloqueo): void
+    {
+        $this->db->execute('UPDATE usuario SET login_fallidos = login_fallidos + 1 WHERE id = ?', [$id]);
+        $this->db->execute(
+            'UPDATE usuario SET login_bloqueado_hasta = ?, login_fallidos = 0 WHERE id = ? AND login_fallidos >= ?',
+            [date('Y-m-d H:i:s', time() + $minutosBloqueo * 60), $id, $maximo]
+        );
+    }
+
+    public function limpiarLoginFallidos(int $id): void
+    {
+        $this->db->execute('UPDATE usuario SET login_fallidos = 0, login_bloqueado_hasta = NULL WHERE id = ?', [$id]);
+    }
+
     public function existeEmail(string $email): bool
     {
         return $this->db->queryOne('SELECT id FROM usuario WHERE email = ?', [$email]) !== null;
@@ -139,7 +171,7 @@ class UsuarioModel
     {
         [$where, $parametros] = self::filtroBusqueda($buscar);
         return $this->db->queryAll(
-            "SELECT id, nombre_completo, nombre_usuario, email, pais, ciudad, rol, activo, puntos,
+            "SELECT id, nombre_completo, nombre_usuario, email, pais, ciudad, rol, activo, baneado, baneo_motivo, baneado_el, puntos,
                     respondidas, correctas, partidas_jugadas, partidas_ganadas, creado
              FROM usuario $where
              ORDER BY rol = 'admin' DESC, creado DESC, id DESC
@@ -158,12 +190,27 @@ class UsuarioModel
     public function contarPorTipo(): array
     {
         $fila = $this->db->queryOne(
-            "SELECT SUM(activo = 1 AND rol = 'jugador') AS jugadores,
+            "SELECT SUM(activo = 1 AND rol = 'jugador' AND baneado = 0) AS jugadores,
                     SUM(activo = 1 AND rol = 'admin')   AS admins,
-                    SUM(activo = 0)                     AS sin_verificar
+                    SUM(activo = 0)                     AS sin_verificar,
+                    SUM(baneado = 1)                    AS baneados
              FROM usuario"
         );
         return array_map('intval', $fila ?? []);
+    }
+
+    /** Banea la cuenta: no puede entrar ni jugar hasta que un admin la desbanee. */
+    public function banear(int $id, ?string $motivo): void
+    {
+        $this->db->execute(
+            'UPDATE usuario SET baneado = 1, baneo_motivo = ?, baneado_el = ? WHERE id = ?',
+            [$motivo, date('Y-m-d H:i:s'), $id]
+        );
+    }
+
+    public function desbanear(int $id): void
+    {
+        $this->db->execute('UPDATE usuario SET baneado = 0, baneo_motivo = NULL, baneado_el = NULL WHERE id = ?', [$id]);
     }
 
     private static function filtroBusqueda(string $buscar): array

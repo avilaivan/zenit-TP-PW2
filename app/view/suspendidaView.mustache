@@ -1,0 +1,18 @@
+<section class="auth">
+    {{> partials/auth-marca}}
+
+    <div class="auth-panel">
+        {{#suspension}}
+        <div class="card auth-card auth-centrado card-peligro">
+            <div class="icono-baneo" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+            </div>
+            <p class="sobretitulo sobretitulo-peligro">Cuenta suspendida</p>
+            <h1 class="titulo">{{usuario}}, tu cuenta está baneada</h1>
+            <p class="texto-secundario">Un administrador suspendió esta cuenta{{#fecha}} el {{fecha}}{{/fecha}}. No podés jugar, proponer preguntas ni usar tu perfil hasta que te desbaneen.</p>
+            {{#motivo}}<p class="baneo-motivo"><small>Motivo</small>{{motivo}}</p>{{/motivo}}
+            <a href="{{base}}/" class="btn btn-secundario btn-bloque">Volver al inicio</a>
+        </div>
+        {{/suspension}}
+    </div>
+</section>

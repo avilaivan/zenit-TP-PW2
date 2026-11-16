@@ -1,0 +1,10 @@
+<a href="{{base}}/perfil/ver?u={{nombre_usuario}}" class="ranking-fila {{#soy_yo}}es-mio{{/soy_yo}}">
+    <span class="ranking-pos {{#medalla}}pos-{{medalla}}{{/medalla}}">{{posicion}}</span>
+    <span class="ranking-jugador">
+        <span class="ranking-foto">{{> partials/avatar}}</span>
+        <b>{{nombre_usuario}}</b>
+    </span>
+    <span class="ranking-pais">{{#bandera}}<img class="bandera" src="{{imagen}}" alt="{{emoji}}" title="{{pais}}">{{/bandera}}<small>{{pais}}</small></span>
+    <span class="ranking-nivel">{{#nivel}}{{> partials/nivel}}{{/nivel}}</span>
+    <b class="numero ranking-elo">{{elo}}</b>
+</a>

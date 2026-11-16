@@ -125,6 +125,10 @@ class JuegoController
         if (!Request::esPost()) {
             Json::error('Método no permitido.', 405);
         }
+        // Solo fetch() del propio juego: un formulario de otro sitio no puede mandar JSON (defensa extra contra CSRF).
+        if (!str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
+            Json::error('Petición inválida.', 400);
+        }
         $usuarioId = Session::usuarioId();
         if ($usuarioId === null) {
             Json::error('Tu sesión expiró. Volvé a iniciar sesión.', 401);

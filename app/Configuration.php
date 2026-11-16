@@ -12,6 +12,8 @@ use app\controller\ProponerController;
 use app\controller\RankingController;
 use app\controller\RecuperarController;
 use app\controller\RegistroController;
+use app\controller\JugadoresController;
+use app\controller\SuspendidaController;
 use app\model\CategoriaModel;
 use app\model\EstadisticaModel;
 use app\model\PartidaModel;
@@ -39,6 +41,8 @@ use LogMailer;
 use MailerInterface;
 use MustacheRender;
 use MyDatabase;
+use Redirect;
+use Request;
 use Router;
 use Session;
 use SmtpMailer;
@@ -80,7 +84,17 @@ class Configuration
      */
     public function validarSesion(): void
     {
-        Session::validar($this->usuarioActual());
+        $usuario = $this->usuarioActual();
+        if ($usuario !== null && (int) ($usuario['baneado'] ?? 0) === 1) {
+            // Lo banearon mientras estaba jugando: se le cierra la sesión y ve la pantalla de cuenta suspendida.
+            Session::suspender($usuario);
+            $this->usuarioActual = false;
+            if (!Request::esPost()) {
+                Redirect::to('suspendida');
+            }
+            return; // las llamadas del juego (POST) reciben "sesión expirada"
+        }
+        Session::validar($usuario);
         $this->usuarioActual = false; // si se cerró, que se vuelva a leer
     }
 
@@ -133,6 +147,18 @@ class Configuration
             $this->getCorreoService());
     }
 
+    /** Buscador de perfiles por nombre de usuario. */
+    public function getJugadoresController(): JugadoresController
+    {
+        return new JugadoresController($this->getRender(), $this->getUsuarioModel(), $this->getPerfilService());
+    }
+
+    /** Pantalla "cuenta suspendida" (baneo). */
+    public function getSuspendidaController(): SuspendidaController
+    {
+        return new SuspendidaController($this->getRender());
+    }
+
     public function getRankingController(): RankingController
     {
         return new RankingController($this->getRender(),
@@ -153,7 +179,7 @@ class Configuration
         $db = $this->getDatabase();
         return new PanelController($this->getRender(), $this->getUsuarioModel(), $this->getCategoriaModel(),
             new PreguntaModel($db), new ReporteModel($db), new RespuestaModel($db), new SugerenciaModel($db),
-            new PartidaModel($db));
+            new PartidaModel($db), new FotoPerfilService());
     }
 
     // Sección que por ahora solo muestra "EN MANTENIMIENTO"

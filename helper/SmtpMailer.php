@@ -39,7 +39,7 @@ class SmtpMailer implements MailerInterface
         try {
             $this->conectar();
             $this->autenticar();
-            $this->comando("MAIL FROM:<{$this->remitente}>", [250]);
+            $this->comando("MAIL FROM:<{$this->remitenteReal()}>", [250]);
             $this->comando("RCPT TO:<{$para}>", [250, 251]);
             $this->comando('DATA', [354]);
             $this->comando($this->armarMensaje($para, $asunto, $html, $imagenes) . "\r\n.", [250]);
@@ -82,15 +82,22 @@ class SmtpMailer implements MailerInterface
         stream_set_timeout($this->socket, self::TIMEOUT);
 
         $this->leerRespuesta([220]);
-        $this->comando('EHLO zenit.local', [250]);
+        $this->comando('EHLO ' . $this->nombreEquipo(), [250]);
 
         if ($this->seguridad === 'tls') {
             $this->comando('STARTTLS', [220]);
             if (!@stream_socket_enable_crypto($this->socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
                 throw new RuntimeException('No se pudo iniciar TLS (¿certificados de PHP? ver README → Mails).');
             }
-            $this->comando('EHLO zenit.local', [250]);
+            $this->comando('EHLO ' . $this->nombreEquipo(), [250]);
         }
+    }
+
+    /** Nombre con el que el servidor se presenta (EHLO): el dominio real del sitio si existe. */
+    private function nombreEquipo(): string
+    {
+        $host = preg_replace('/[^A-Za-z0-9.-]/', '', (string) ($_SERVER['HTTP_HOST'] ?? gethostname() ?: 'localhost'));
+        return $host !== '' ? $host : 'localhost';
     }
 
     private function autenticar(): void
@@ -101,21 +108,43 @@ class SmtpMailer implements MailerInterface
     }
 
     // ── Armado del mensaje (MIME) ─────────────────────
+    //
+    // Para que Gmail/Outlook lo dejen en la bandeja de entrada (y no en spam):
+    //  - versión en TEXTO PLANO además del HTML (un mail solo-HTML suma puntos de spam)
+    //  - Message-ID con el dominio del remitente (no uno inventado como "zenit.local")
+    //  - From = la misma cuenta que se autentica (si no, Gmail lo reescribe y queda sospechoso)
+    //
+    //  multipart/related
+    //   ├─ multipart/alternative
+    //   │   ├─ text/plain
+    //   │   └─ text/html
+    //   └─ image/png (logo, cid:logo)
 
     private function armarMensaje(string $para, string $asunto, string $html, array $imagenes): string
     {
-        $separador = 'zenit_' . bin2hex(random_bytes(8));
+        $relacionado = 'zenit_rel_' . bin2hex(random_bytes(8));
+        $alternativo = 'zenit_alt_' . bin2hex(random_bytes(8));
+        $remitente = $this->remitenteReal();
+        $dominio = substr(strrchr($remitente, '@') ?: '@localhost', 1);
+
         $cabeceras = [
             'Date: ' . date('r'),
-            'From: ' . $this->codificar($this->nombreRemitente) . " <{$this->remitente}>",
+            'From: ' . $this->codificar($this->nombreRemitente) . " <{$remitente}>",
+            'Reply-To: ' . $this->codificar($this->nombreRemitente) . " <{$remitente}>",
             "To: <{$para}>",
             'Subject: ' . $this->codificar($asunto),
-            'Message-ID: <' . bin2hex(random_bytes(12)) . '@zenit.local>',
+            'Message-ID: <' . bin2hex(random_bytes(12)) . '.' . time() . "@{$dominio}>",
             'MIME-Version: 1.0',
-            "Content-Type: multipart/related; boundary=\"$separador\"",
+            'Auto-Submitted: auto-generated', // mail automático de la app (código, aviso)
+            "Content-Type: multipart/related; boundary=\"$relacionado\"",
         ];
 
-        $partes = [$this->parte('text/html; charset=UTF-8', $html)];
+        $alternativa = "Content-Type: multipart/alternative; boundary=\"$alternativo\"\r\n\r\n"
+            . "--$alternativo\r\n" . $this->parte('text/plain; charset=UTF-8', self::textoPlano($html)) . "\r\n"
+            . "--$alternativo\r\n" . $this->parte('text/html; charset=UTF-8', $html) . "\r\n"
+            . "--$alternativo--";
+
+        $partes = [$alternativa];
         foreach ($imagenes as $cid => $ruta) {
             if (is_file($ruta)) {
                 $tipo = mime_content_type($ruta) ?: 'image/png';
@@ -128,9 +157,33 @@ class SmtpMailer implements MailerInterface
 
         $cuerpo = '';
         foreach ($partes as $parte) {
-            $cuerpo .= "--$separador\r\n$parte\r\n";
+            $cuerpo .= "--$relacionado\r\n$parte\r\n";
         }
-        return implode("\r\n", $cabeceras) . "\r\n\r\n" . $cuerpo . "--$separador--";
+        return implode("\r\n", $cabeceras) . "\r\n\r\n" . $cuerpo . "--$relacionado--";
+    }
+
+    /**
+     * Con Gmail el remitente tiene que ser la misma cuenta con la que se inicia sesión.
+     * Si en config.ini pusieron otro mail en "mail_remitente", se usa el usuario SMTP.
+     */
+    private function remitenteReal(): string
+    {
+        $esGmail = str_contains(strtolower($this->host), 'gmail');
+        if ($esGmail && filter_var($this->usuario, FILTER_VALIDATE_EMAIL)
+            && strcasecmp($this->usuario, $this->remitente) !== 0) {
+            return $this->usuario;
+        }
+        return $this->remitente;
+    }
+
+    /** Versión en texto plano del HTML (para la parte text/plain). */
+    private static function textoPlano(string $html): string
+    {
+        $texto = preg_replace('#<(br|/p|/h1|/tr|/div)[^>]*>#i', "\n", $html);
+        $texto = html_entity_decode(strip_tags($texto), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $texto = preg_replace("/[ \t]+/", ' ', $texto);
+        $texto = preg_replace("/\n\s*\n+/", "\n\n", $texto);
+        return trim(implode("\n", array_map('trim', explode("\n", $texto))));
     }
 
     /** Una parte MIME en base64 (líneas de 76 caracteres). */

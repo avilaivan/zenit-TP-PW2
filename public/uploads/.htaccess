@@ -1,0 +1,5 @@
+# Fotos de perfil: solo imágenes. Aunque alguien lograra subir un script, nunca se ejecuta ni se descarga.
+Options -Indexes
+<FilesMatch "\.(?i:php\d?|phtml|phar|pl|py|cgi|sh|htaccess)$">
+    Require all denied
+</FilesMatch>
