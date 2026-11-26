@@ -14,6 +14,7 @@ use Session;
  *  /ranking                         → global (todos los países)
  *  /ranking?region=sa               → una región (Sudamérica)
  *  /ranking?pais=Argentina          → un país
+ *  …&mes=2026-10                    → una temporada (mes) anterior; sin "mes" es el mes actual
  */
 class RankingController
 {
@@ -33,7 +34,7 @@ class RankingController
 
         $this->render->renderiza('ranking', [
             'nav_ranking' => true,
-            'ranking' => $this->ranking->armar($region, $pais, $usuario),
+            'ranking' => $this->ranking->armar($region, $pais, $usuario, trim((string) Request::get('mes', ''))),
         ]);
     }
 }

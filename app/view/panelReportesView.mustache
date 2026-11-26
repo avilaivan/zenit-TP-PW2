@@ -2,7 +2,7 @@
     {{> partials/panel-tabs}}
 
     <div class="panel-filtros">
-        {{#filtros_estado}}<a href="{{base}}/panel/reportes?estado={{valor}}" class="chip-filtro {{#elegida}}activo{{/elegida}}">{{texto}}</a>{{/filtros_estado}}
+        {{#filtros_estado}}<a href="{{base}}/editor/reportes?estado={{valor}}" class="chip-filtro {{#elegida}}activo{{/elegida}}">{{texto}}</a>{{/filtros_estado}}
     </div>
 
     {{#preguntas}}
@@ -23,26 +23,28 @@
         </ul>
 
         <div class="acciones">
-            <a href="{{base}}/panel/editar?id={{id}}&amp;volver=panel%2Freportes" class="btn btn-primario btn-chico">Editar pregunta</a>
-            <form method="post" action="{{base}}/panel/activar">
+            {{#pendiente}}
+            <form method="post" action="{{base}}/editor/resolverReporte">
+                <input type="hidden" name="csrf" value="{{csrf}}">
+                <input type="hidden" name="pregunta_id" value="{{id}}">
+                <input type="hidden" name="accion" value="mantener">
+                <button class="btn btn-primario btn-chico">✓ Aprobar (mantener activa)</button>
+            </form>
+            <form method="post" action="{{base}}/editor/resolverReporte">
+                <input type="hidden" name="csrf" value="{{csrf}}">
+                <input type="hidden" name="pregunta_id" value="{{id}}">
+                <input type="hidden" name="accion" value="baja">
+                <button class="btn btn-peligro btn-chico">✕ Dar de baja</button>
+            </form>
+            {{/pendiente}}
+            <a href="{{base}}/editor/editar?id={{id}}&amp;volver=editor%2Freportes" class="btn btn-secundario btn-chico">✎ Corregir pregunta</a>
+            {{^pendiente}}
+            <form method="post" action="{{base}}/editor/activar">
                 <input type="hidden" name="csrf" value="{{csrf}}">
                 <input type="hidden" name="id" value="{{id}}">
-                <input type="hidden" name="volver" value="panel/reportes">
-                {{#activa}}<input type="hidden" name="activa" value="0"><button class="btn btn-peligro btn-chico">Desactivar</button>{{/activa}}
-                {{^activa}}<input type="hidden" name="activa" value="1"><button class="btn btn-secundario btn-chico">Activar</button>{{/activa}}
-            </form>
-            {{#pendiente}}
-            <form method="post" action="{{base}}/panel/resolverReporte">
-                <input type="hidden" name="csrf" value="{{csrf}}">
-                <input type="hidden" name="pregunta_id" value="{{id}}">
-                <input type="hidden" name="accion" value="revisado">
-                <button class="btn btn-secundario btn-chico">✓ Marcar resuelto</button>
-            </form>
-            <form method="post" action="{{base}}/panel/resolverReporte">
-                <input type="hidden" name="csrf" value="{{csrf}}">
-                <input type="hidden" name="pregunta_id" value="{{id}}">
-                <input type="hidden" name="accion" value="descartado">
-                <button class="btn btn-secundario btn-chico">Descartar (no había problema)</button>
+                <input type="hidden" name="volver" value="editor/reportes">
+                {{#activa}}<input type="hidden" name="activa" value="0"><button class="btn btn-peligro btn-chico">Dar de baja</button>{{/activa}}
+                {{^activa}}<input type="hidden" name="activa" value="1"><button class="btn btn-secundario btn-chico">Volver a dar de alta</button>{{/activa}}
             </form>
             {{/pendiente}}
         </div>

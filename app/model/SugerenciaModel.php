@@ -55,7 +55,7 @@ class SugerenciaModel
         );
     }
 
-    /** Para el Panel. $categoria = 0 → todas. */
+    /** Para el panel del editor. $categoria = 0 → todas. */
     public function listar(string $estado, int $categoria): array
     {
         $sql = 'SELECT s.*, u.nombre_usuario, c.nombre AS categoria, c.slug, c.color

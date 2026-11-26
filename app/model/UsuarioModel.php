@@ -159,7 +159,7 @@ class UsuarioModel
 
     // ── Panel de administración ───────────────────────
 
-    public const ROLES = ['jugador', 'admin'];
+    public const ROLES = ['jugador', 'editor', 'admin']; // editor y admin se asignan solo por SQL
 
     public function cambiarRol(int $id, string $rol): void
     {

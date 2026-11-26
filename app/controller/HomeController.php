@@ -5,6 +5,7 @@ namespace app\controller;
 use app\model\UsuarioModel;
 use app\service\JuegoService;
 use app\service\PerfilService;
+use app\service\RankingService;
 use MustacheRender;
 use Session;
 
@@ -19,7 +20,8 @@ class HomeController
         private MustacheRender $render,
         private UsuarioModel $usuarios,
         private PerfilService $perfiles,
-        private JuegoService $juego
+        private JuegoService $juego,
+        private RankingService $ranking
     ) {
     }
 
@@ -32,7 +34,11 @@ class HomeController
         $this->render->renderiza('home', [
             'nav_jugar' => true,
             'fondo_home' => true, // fondo con las categorías (el resto usa el espacio vacío)
-            'jugador' => $usuario ? $this->perfiles->resumen($usuario) : null,
+            'jugador' => $usuario ? $this->perfiles->resumen($usuario) + [
+                'temporada' => $this->ranking->temporadaDe($usuario), // puntos y puesto del mes
+                'es_staff' => $usuario['rol'] !== 'jugador',
+            ] : null,
+            'historial' => $usuario ? $this->perfiles->historial((int) $usuario['id'], 5) : [],
             'visitante' => $usuario === null,
             'partida_en_curso' => $estado !== null && $estado['fase'] !== JuegoService::FASE_FIN,
         ]);

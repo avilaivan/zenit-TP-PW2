@@ -13,7 +13,7 @@ use Session;
 
 /**
  * "Crear pregunta": cualquier jugador propone una pregunta con sus 6 respuestas.
- * No entra al juego hasta que un admin la aprueba en el Panel → Propuestas.
+ * No entra al juego hasta que un editor la aprueba (Editor → Sugeridas).
  *
  *  GET  /proponer          → formulario + mis propuestas
  *  POST /proponer/enviar   → guarda la propuesta (pendiente)
@@ -54,7 +54,7 @@ class ProponerController
 
         $error = PreguntaValidador::validar(
             $categoriaId,
-            array_map('intval', array_column($this->categorias->todas(), 'id')),
+            array_map('intval', array_column($this->categorias->activas(), 'id')),
             $enunciado,
             array_merge([$correcta], $incorrectas)
         );
@@ -82,7 +82,7 @@ class ProponerController
     private function mostrar(int $usuarioId, array $form): void
     {
         $elegida = (int) ($form['categoriaId'] ?? 0);
-        $todas = $this->categorias->todas();
+        $todas = $this->categorias->activas();
         $categorias = array_map(fn($c) => $c + ['elegida' => (int) $c['id'] === $elegida], $todas);
         $emojis = array_column($todas, 'emoji', 'slug');
 

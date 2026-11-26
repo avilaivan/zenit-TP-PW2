@@ -26,9 +26,16 @@
         <a href="{{base}}/ranking" class="{{#nav_ranking}}activo{{/nav_ranking}}">Ranking</a>
         <a href="{{base}}/proponer" class="{{#nav_proponer}}activo{{/nav_proponer}}">Crear<span class="solo-ancho"> pregunta</span></a>
         <a href="{{base}}/perfil" class="{{#nav_perfil}}activo{{/nav_perfil}}">Perfil</a>
-        {{#es_admin}}<a href="{{base}}/panel" class="nav-admin {{#nav_panel}}activo{{/nav_panel}}">Panel</a>{{/es_admin}}
+        {{#es_editor}}<a href="{{base}}/editor" class="nav-admin {{#nav_editor}}activo{{/nav_editor}}">Editor</a>{{/es_editor}}
+        {{#es_admin}}<a href="{{base}}/admin" class="nav-admin {{#nav_admin}}activo{{/nav_admin}}">Admin</a>{{/es_admin}}
         <a href="{{base}}/zenitplus" class="nav-plus {{#nav_zenitplus}}activo{{/nav_zenitplus}}">ZENIT+</a>
     </nav>
+
+    <!-- Sonido: encender / silenciar (se recuerda en este navegador) -->
+    <button type="button" class="boton-sonido" id="btn-sonido" aria-pressed="false" aria-label="Silenciar sonido">
+        <svg class="icono-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+        <svg class="icono-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+    </button>
 
     <!-- Buscador de jugadores (por nombre de usuario) -->
     <form method="get" action="{{base}}/jugadores" class="buscador-top {{#nav_jugadores}}activo{{/nav_jugadores}}" role="search">
@@ -69,9 +76,14 @@
     <a href="{{base}}/proponer" class="{{#nav_proponer}}activo{{/nav_proponer}}">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Crear</span>
     </a>
+    {{#es_editor}}
+    <a href="{{base}}/editor" class="nav-admin {{#nav_editor}}activo{{/nav_editor}}">
+        <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>Editor</span>
+    </a>
+    {{/es_editor}}
     {{#es_admin}}
-    <a href="{{base}}/panel" class="nav-admin {{#nav_panel}}activo{{/nav_panel}}">
-        <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Panel</span>
+    <a href="{{base}}/admin" class="nav-admin {{#nav_admin}}activo{{/nav_admin}}">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Admin</span>
     </a>
     {{/es_admin}}
     <a href="{{base}}/zenitplus" class="nav-plus {{#nav_zenitplus}}activo{{/nav_zenitplus}}">

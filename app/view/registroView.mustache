@@ -9,7 +9,7 @@
             {{#error}}<p class="alerta alerta-error">{{error}}</p>{{/error}}
 
             {{#form}}
-            <form method="post" action="{{base}}/registro/registrar" class="formulario">
+            <form method="post" action="{{base}}/registro/registrar" class="formulario" enctype="multipart/form-data">
 
                 <label class="campo">
                     <span>Nombre completo <small>(lo podés cambiar cuando quieras)</small></span>
@@ -24,7 +24,7 @@
                 </label>
 
                 <label class="campo">
-                    <span>Email <small>(te llega un código para activar la cuenta)</small></span>
+                    <span>Email <small>(te llega un link para activar la cuenta)</small></span>
                     <input type="email" name="email" value="{{email}}" maxlength="150" autocomplete="email" required>
                 </label>
 
@@ -54,6 +54,11 @@
                         </select>
                     </label>
                 </div>
+
+                <label class="campo">
+                    <span>Foto de perfil <small>(opcional · JPG, PNG o WEBP, hasta 5 MB)</small></span>
+                    <input type="file" name="foto_perfil" accept="image/jpeg,image/png,image/webp" class="input-archivo">
+                </label>
 
                 {{> partials/ubicacion}}
 

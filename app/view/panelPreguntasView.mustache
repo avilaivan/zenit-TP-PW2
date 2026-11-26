@@ -1,7 +1,7 @@
 <section class="panel">
     {{> partials/panel-tabs}}
 
-    <form method="get" action="{{base}}/panel/preguntas" class="card panel-buscador">
+    <form method="get" action="{{base}}/editor/preguntas" class="card panel-buscador">
         <label class="campo"><span>Buscar</span>
             <input type="search" name="q" value="{{buscar}}" placeholder="Texto o número de pregunta"></label>
         <label class="campo"><span>Categoría</span>
@@ -17,7 +17,11 @@
     </form>
 
     <div class="card">
-        <h2 class="subtitulo">{{total}} preguntas</h2>
+        <div class="lista-cabecera">
+            <h2 class="subtitulo">{{total}} preguntas</h2>
+            <a href="{{base}}/editor/nueva" class="btn btn-primario btn-chico">+ Nueva pregunta</a>
+        </div>
+        {{> partials/paginacion}}
         {{#preguntas}}{{> partials/panel-pregunta-fila}}{{/preguntas}}
         {{^preguntas}}<p class="texto-secundario">No hay preguntas con esos filtros.</p>{{/preguntas}}
         {{> partials/paginacion}}

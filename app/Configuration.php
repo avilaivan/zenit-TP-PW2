@@ -6,7 +6,8 @@ use app\controller\HomeController;
 use app\controller\JuegoController;
 use app\controller\LoginController;
 use app\controller\MantenimientoController;
-use app\controller\PanelController;
+use app\controller\AdminController;
+use app\controller\EditorController;
 use app\controller\PerfilController;
 use app\controller\ProponerController;
 use app\controller\RankingController;
@@ -16,6 +17,7 @@ use app\controller\JugadoresController;
 use app\controller\SuspendidaController;
 use app\model\CategoriaModel;
 use app\model\EstadisticaModel;
+use app\model\MetricasModel;
 use app\model\PartidaModel;
 use app\model\PreguntaModel;
 use app\model\PreguntaVistaModel;
@@ -115,7 +117,7 @@ class Configuration
     public function getHomeController(): HomeController
     {
         return new HomeController($this->getRender(), $this->getUsuarioModel(), $this->getPerfilService(),
-            $this->getJuegoService());
+            $this->getJuegoService(), $this->getRankingService());
     }
 
     public function getLoginController(): LoginController
@@ -126,13 +128,14 @@ class Configuration
     public function getRegistroController(): RegistroController
     {
         return new RegistroController($this->getRender(), $this->getUsuarioModel(),
-            new ValidadorRegistro($this->getUsuarioModel(), new PaisService()), $this->getVerificacionService());
+            new ValidadorRegistro($this->getUsuarioModel(), new PaisService()), $this->getVerificacionService(),
+            new FotoPerfilService());
     }
 
     public function getPerfilController(): PerfilController
     {
         return new PerfilController($this->getRender(), $this->getUsuarioModel(), $this->getPerfilService(),
-            new FotoPerfilService(), $this->getVerificacionService(), $this->getCorreoService());
+            new FotoPerfilService(), $this->getVerificacionService(), $this->getCorreoService(), $this->getRankingService());
     }
 
     public function getJuegoController(): JuegoController
@@ -161,9 +164,12 @@ class Configuration
 
     public function getRankingController(): RankingController
     {
-        return new RankingController($this->getRender(),
-            new RankingService(new RankingModel($this->getDatabase()), $this->getPerfilService(), new PaisService()),
-            $this->getUsuarioModel());
+        return new RankingController($this->getRender(), $this->getRankingService(), $this->getUsuarioModel());
+    }
+
+    private function getRankingService(): RankingService
+    {
+        return new RankingService(new RankingModel($this->getDatabase()), $this->getPerfilService(), new PaisService());
     }
 
     /** "Crear pregunta": los jugadores proponen preguntas. */
@@ -173,13 +179,20 @@ class Configuration
             new PreguntaModel($this->getDatabase()), new SugerenciaModel($this->getDatabase()));
     }
 
-    /** Panel de administración (solo rol admin; lo controla el propio controller). */
-    public function getPanelController(): PanelController
+    /** Panel del editor: preguntas, categorías, reportes y propuestas (solo rol editor). */
+    public function getEditorController(): EditorController
     {
         $db = $this->getDatabase();
-        return new PanelController($this->getRender(), $this->getUsuarioModel(), $this->getCategoriaModel(),
-            new PreguntaModel($db), new ReporteModel($db), new RespuestaModel($db), new SugerenciaModel($db),
-            new PartidaModel($db), new FotoPerfilService());
+        return new EditorController($this->getRender(), $this->getUsuarioModel(), $this->getCategoriaModel(),
+            new PreguntaModel($db), new ReporteModel($db), new SugerenciaModel($db));
+    }
+
+    /** Panel del administrador: métricas y reportes (solo rol admin). */
+    public function getAdminController(): AdminController
+    {
+        $db = $this->getDatabase();
+        return new AdminController($this->getRender(), $this->getUsuarioModel(), new MetricasModel($db),
+            new RespuestaModel($db), new PaisService());
     }
 
     // Sección que por ahora solo muestra "EN MANTENIMIENTO"
@@ -282,7 +295,7 @@ class Configuration
     {
         return new MustacheRender(function (): array {
             $usuario = Session::estaLogueado() ? $this->getUsuarioModel()->buscarPorId(Session::usuarioId()) : null;
-            $esAdmin = $usuario !== null && $usuario['rol'] === 'admin';
+            $rol = $usuario['rol'] ?? null;
             return [
                 'base' => Url::base(),
                 'v' => $this->versionArchivos(), // ?v= en CSS/JS: el navegador nunca usa una versión vieja
@@ -296,8 +309,9 @@ class Configuration
                 'categorias_marca' => $usuario ? [] : $this->getCategoriaModel()->todas(),
                 'logueado' => $usuario !== null,
                 'yo' => $usuario ? $this->getPerfilService()->resumen($usuario) : null,
-                'es_admin' => $esAdmin,       // solo el admin ve "Panel" en el menú
-                'csrf' => Session::csrf(),    // token de los formularios del Panel y "Crear pregunta"
+                'es_admin' => $rol === 'admin',    // solo el admin ve "Admin" (métricas) en el menú
+                'es_editor' => $rol === 'editor',  // solo el editor ve "Editor" (preguntas) en el menú
+                'csrf' => Session::csrf(),    // token de los formularios del Editor y de "Crear pregunta"
                 'flash' => Session::tomarFlash(),
                 'anio' => date('Y'),
             ];

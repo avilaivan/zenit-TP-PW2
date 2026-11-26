@@ -4,7 +4,7 @@ namespace app\service;
 
 /**
  * Reglas de una pregunta bien armada. Las usan "Crear pregunta" (jugadores)
- * y el Panel (cuando el admin edita o aprueba una pregunta).
+ * y el panel del Editor (alta, modificación y aprobación de preguntas).
  *
  *  - categoría que exista
  *  - enunciado de 10 a 255 caracteres

@@ -1,7 +1,7 @@
 <section class="panel">
-    {{> partials/panel-tabs}}
+    {{> partials/admin-tabs}}
 
-    <form method="get" action="{{base}}/panel/actividad" class="card panel-buscador">
+    <form method="get" action="{{base}}/admin/actividad" class="card panel-buscador">
         <label class="campo"><span>Jugador</span>
             <input type="search" name="u" value="{{usuario}}" placeholder="Nombre de usuario (vacío = todos)"></label>
         <button type="submit" class="btn btn-primario">Ver</button>
@@ -14,10 +14,10 @@
             <span class="resultado {{#acerto}}resultado-v{{/acerto}}">{{#acerto}}✓{{/acerto}}{{^acerto}}✗{{/acerto}}</span>
             <div class="pp-texto">
                 <b>{{enunciado}}</b>
-                <small><span class="pp-cat">{{emoji}} {{categoria}}</span> · <a href="{{base}}/panel/actividad?u={{nombre_usuario}}">{{nombre_usuario}}</a>{{#tiempo}} · sin tiempo{{/tiempo}}</small>
+                <small><span class="pp-cat">{{emoji}} {{categoria}}</span> · <a href="{{base}}/admin/actividad?u={{nombre_usuario}}">{{nombre_usuario}}</a>{{#tiempo}} · sin tiempo{{/tiempo}}</small>
             </div>
             <small class="texto-secundario">{{fecha}}</small>
-            <a class="btn btn-secundario btn-chico" href="{{base}}/panel/editar?id={{pregunta_id}}&amp;volver=panel%2Factividad">Ver</a>
+            <a class="btn btn-secundario btn-chico" href="{{base}}/perfil/ver?u={{nombre_usuario}}">Ver perfil</a>
         </div>
         {{/respuestas}}
         {{^respuestas}}<p class="texto-secundario">Todavía no hay preguntas respondidas{{#usuario}} por ese jugador{{/usuario}}.</p>{{/respuestas}}

@@ -28,8 +28,9 @@ CREATE TABLE usuario (
     latitud              DECIMAL(10,7) NULL,
     longitud             DECIMAL(10,7) NULL,
     foto_perfil          VARCHAR(255) NULL,
-    -- Rol: casi todos son 'jugador'. 'admin' ve el Panel (se asigna desde el Panel o por SQL).
-    rol                  ENUM('jugador','admin') NOT NULL DEFAULT 'jugador',
+    -- Rol: 'jugador' (todas las cuentas nuevas), 'editor' (preguntas, categorías, reportes y propuestas)
+    -- o 'admin' (métricas y reportes). Editor y admin se asignan SOLO por SQL; no rankean.
+    rol                  ENUM('jugador','editor','admin') NOT NULL DEFAULT 'jugador',
     activo               TINYINT(1)   NOT NULL DEFAULT 0,
     -- Código de 6 dígitos enviado por mail (registro, cambio/recuperación de contraseña o baja)
     codigo_verificacion  CHAR(6)      NULL,
@@ -59,7 +60,8 @@ CREATE TABLE categoria (
     nombre      VARCHAR(50)  NOT NULL,
     emoji       VARCHAR(8)   NOT NULL,
     color       CHAR(7)      NOT NULL,
-    descripcion VARCHAR(120) NOT NULL
+    descripcion VARCHAR(120) NOT NULL,
+    activa      TINYINT(1)   NOT NULL DEFAULT 1   -- el editor la puede dar de baja (no sale en la ruleta)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE pregunta (
@@ -67,6 +69,7 @@ CREATE TABLE pregunta (
     categoria_id INT NOT NULL,
     enunciado    VARCHAR(255) NOT NULL,
     activa       TINYINT(1) NOT NULL DEFAULT 1,
+    creada       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,   -- para "preguntas creadas" en las métricas
     FOREIGN KEY (categoria_id) REFERENCES categoria(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -100,6 +103,7 @@ CREATE TABLE partida (
     correctas   INT NOT NULL DEFAULT 0,
     creada      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     terminada   DATETIME NULL,
+    INDEX idx_partida_creada (creada),   -- ranking del mes y métricas por período
     FOREIGN KEY (usuario_id) REFERENCES usuario(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -841,5 +845,11 @@ INSERT INTO opcion (pregunta_id, texto, es_correcta) VALUES (320, 'MySQL', 1), (
 -- usuario: admin   ·   contraseña: Zenit#Admin2026
 -- Cambiá el email por uno real tuyo ANTES de importar si querés poder recuperar la contraseña por mail.
 -- Los jugadores se registran solos desde la web (siempre con rol 'jugador').
+-- El admin solo ve métricas; las preguntas las maneja el editor (cuenta de abajo).
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, password, anio_nacimiento, sexo, pais, ciudad, rol, activo)
 VALUES ('Administrador ZENIT', 'admin', 'admin@zenit.local', '$2y$10$l7hC1AdIHR7pVecuQwBHyutpIcv4ZkENXkv3Wa.1uyr25.N88bCMu', 2000, 'no_informa', 'Argentina', 'Buenos Aires', 'admin', 1);
+
+-- ── Cuenta de editor (ya verificada) ─────────────────────────
+-- usuario: editor   ·   contraseña: Zenit#Editor2026
+INSERT INTO usuario (nombre_completo, nombre_usuario, email, password, anio_nacimiento, sexo, pais, ciudad, rol, activo)
+VALUES ('Editor ZENIT', 'editor', 'editor@zenit.local', '$2y$10$sK9bfbKu2HdbUZcl5DhpzOCf4xTnKyDoFMy4Z04WdHY76VZSNKYKW', 2000, 'no_informa', 'Argentina', 'Buenos Aires', 'editor', 1);

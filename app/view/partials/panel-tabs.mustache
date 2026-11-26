@@ -1,12 +1,11 @@
 <header class="panel-cabecera">
-    <p class="sobretitulo sobretitulo-admin">Administrador</p>
-    <h1 class="titulo">Panel</h1>
-    <nav class="panel-tabs" aria-label="Secciones del panel">
-        <a href="{{base}}/panel" class="{{#tab_resumen}}activo{{/tab_resumen}}">Resumen</a>
-        <a href="{{base}}/panel/reportes" class="{{#tab_reportes}}activo{{/tab_reportes}}">Reportes{{#pendientes_reportes}} <b class="contador">{{pendientes_reportes}}</b>{{/pendientes_reportes}}</a>
-        <a href="{{base}}/panel/propuestas" class="{{#tab_propuestas}}activo{{/tab_propuestas}}">Propuestas{{#pendientes_propuestas}} <b class="contador">{{pendientes_propuestas}}</b>{{/pendientes_propuestas}}</a>
-        <a href="{{base}}/panel/preguntas" class="{{#tab_preguntas}}activo{{/tab_preguntas}}">Preguntas</a>
-        <a href="{{base}}/panel/actividad" class="{{#tab_actividad}}activo{{/tab_actividad}}">Actividad</a>
-        <a href="{{base}}/panel/usuarios" class="{{#tab_usuarios}}activo{{/tab_usuarios}}">Usuarios y roles</a>
+    <p class="sobretitulo sobretitulo-admin">Editor</p>
+    <h1 class="titulo">Preguntas</h1>
+    <nav class="panel-tabs" aria-label="Secciones del editor">
+        <a href="{{base}}/editor/preguntas" class="{{#tab_preguntas}}activo{{/tab_preguntas}}">Preguntas</a>
+        <a href="{{base}}/editor/nueva" class="{{#tab_nueva}}activo{{/tab_nueva}}">+ Nueva</a>
+        <a href="{{base}}/editor/categorias" class="{{#tab_categorias}}activo{{/tab_categorias}}">Categorías</a>
+        <a href="{{base}}/editor/reportes" class="{{#tab_reportes}}activo{{/tab_reportes}}">Reportadas{{#pendientes_reportes}} <b class="contador">{{pendientes_reportes}}</b>{{/pendientes_reportes}}</a>
+        <a href="{{base}}/editor/propuestas" class="{{#tab_propuestas}}activo{{/tab_propuestas}}">Sugeridas{{#pendientes_propuestas}} <b class="contador">{{pendientes_propuestas}}</b>{{/pendientes_propuestas}}</a>
     </nav>
 </header>

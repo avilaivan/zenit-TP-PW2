@@ -20,11 +20,13 @@ class Url
         return self::base() . '/' . ltrim($ruta, '/');
     }
 
-    /** URL completa con dominio (la usa el QR del perfil). */
+    /** URL completa con dominio (la usan el QR del perfil y el link de activación del mail). */
     public static function absoluta(string $ruta = ''): string
     {
-        $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        // Solo caracteres válidos de un dominio (el encabezado Host lo manda el navegador)
+        $host = preg_replace('/[^A-Za-z0-9.:\-]/', '', $_SERVER['HTTP_HOST'] ?? 'localhost') ?: 'localhost';
         return ($https ? 'https' : 'http') . '://' . $host . self::to($ruta);
     }
 }

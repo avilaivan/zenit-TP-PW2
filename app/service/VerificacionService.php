@@ -47,7 +47,11 @@ class VerificacionService
         $expira = date('Y-m-d H:i:s', time() + self::VIGENCIA_MINUTOS * 60);
         $this->usuarios->guardarCodigo((int) $usuario['id'], $codigo, $proposito, $expira);
 
-        return $this->correo->codigo($usuario, $codigo, $proposito, self::VIGENCIA_MINUTOS);
+        // Registro: el mail trae además un LINK de activación (un clic y la cuenta queda validada).
+        $enlace = $proposito === self::REGISTRO
+            ? \Url::absoluta('registro/activar?' . http_build_query(['u' => (int) $usuario['id'], 'c' => $codigo]))
+            : null;
+        return $this->correo->codigo($usuario, $codigo, $proposito, self::VIGENCIA_MINUTOS, $enlace);
     }
 
     /** Valida el código; si es correcto lo consume (no se puede reutilizar). */

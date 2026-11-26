@@ -5,11 +5,11 @@
     {{#mis_clasificaciones}}
     <div class="mis-clasificaciones">
         <b class="mis-titulo">Tus clasificaciones</b>
-        <a href="{{base}}/ranking?pais={{pais}}" class="mi-puesto" title="Tu puesto en {{pais}}">
+        <a href="{{base}}/ranking?pais={{pais}}{{consulta.mes}}" class="mi-puesto" title="Tu puesto en {{pais}}">
             <small>{{codigo_pais}}</small>{{#bandera}}<img class="bandera" src="{{imagen}}" alt="{{emoji}}">{{/bandera}}<span class="numero">{{puesto_pais}}</span>
         </a>
         {{#region}}
-        <a href="{{base}}/ranking?region={{region_clave}}" class="mi-puesto" title="Tu puesto en {{region_nombre}}">
+        <a href="{{base}}/ranking?region={{region_clave}}{{consulta.mes}}" class="mi-puesto" title="Tu puesto en {{region_nombre}}">
             <small>{{region}}</small><span class="icono-region" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.6 2.5 13.4 0 16M12 4c-2.5 2.6-2.5 13.4 0 16"/></svg></span><span class="numero">{{puesto_region}}</span>
         </a>
         {{/region}}
@@ -22,18 +22,28 @@
     <!-- ═══ Título + filtros (región y país) ═══ -->
     <header class="ranking-cabecera">
         <div>
-            <p class="sobretitulo">Clasificaciones · {{alcance}}</p>
+            <p class="sobretitulo">Temporada {{temporada}} · {{alcance}}</p>
             <h1 class="titulo">{{#bandera_pais}}<img class="bandera bandera-titulo" src="{{imagen}}" alt="{{emoji}}">{{/bandera_pais}}{{titulo}}</h1>
-            <p class="texto-secundario">{{total}} jugadores · ordenados por ELO</p>
+            <p class="texto-secundario">{{total}} jugadores · ordenados por ELO del mes{{#es_actual}} · el ranking vuelve a cero el 1.º de cada mes{{/es_actual}}</p>
         </div>
 
         <div class="ranking-filtros">
+            <!-- Temporada (mes): el ranking arranca de cero cada mes -->
+            <details class="selector" data-selector>
+                <summary>{{temporada}}{{#es_actual}} (actual){{/es_actual}}</summary>
+                <div class="selector-lista">
+                    {{#meses}}
+                    <a href="{{base}}/ranking?mes={{valor}}{{#region_clave}}&amp;region={{region_clave}}{{/region_clave}}" class="{{#elegido}}elegida{{/elegido}}">{{texto}}</a>
+                    {{/meses}}
+                </div>
+            </details>
+
             <!-- Región -->
             <details class="selector" data-selector>
                 <summary>{{region_elegida}}</summary>
                 <div class="selector-lista">
                     {{#regiones}}
-                    <a href="{{base}}/ranking{{#clave}}?region={{clave}}{{/clave}}" class="{{#elegida}}elegida{{/elegida}}">
+                    <a href="{{base}}/ranking{{#clave}}?region={{clave}}{{consulta.mes}}{{/clave}}{{^clave}}{{consulta.mes_primero}}{{/clave}}" class="{{#elegida}}elegida{{/elegida}}">
                         <span class="sigla-region">{{sigla}}</span>{{nombre}}
                     </a>
                     {{/regiones}}
@@ -45,9 +55,9 @@
                 <summary>{{pais_elegido}}</summary>
                 <div class="selector-lista">
                     <input type="search" class="selector-filtro" placeholder="Escribí tu país…" autocomplete="off" data-filtro>
-                    <a href="{{base}}/ranking{{#region_clave}}?region={{region_clave}}{{/region_clave}}">🌎 Todos los países</a>
+                    <a href="{{base}}/ranking{{#region_clave}}?region={{region_clave}}{{consulta.mes}}{{/region_clave}}{{^region_clave}}{{consulta.mes_primero}}{{/region_clave}}">🌎 Todos los países</a>
                     {{#paises}}
-                    <a href="{{base}}/ranking?pais={{nombre}}" class="{{#elegido}}elegida{{/elegido}}" data-nombre="{{nombre}}">
+                    <a href="{{base}}/ranking?pais={{nombre}}{{consulta.mes}}" class="{{#elegido}}elegida{{/elegido}}" data-nombre="{{nombre}}">
                         <img class="bandera" src="{{imagen}}" alt="" loading="lazy">{{nombre}}
                     </a>
                     {{/paises}}
@@ -72,7 +82,7 @@
 
     {{^hay_jugadores}}
     <div class="card ranking-vacio">
-        <p class="subtitulo">Todavía no hay jugadores en {{titulo}}</p>
+        <p class="subtitulo">Todavía no hay jugadores en {{titulo}} esta temporada</p>
         <p class="texto-secundario">Se entra al ranking respondiendo al menos una pregunta. ¡Jugá una partida y sé el primero!</p>
         <a href="{{base}}/juego" class="btn btn-primario">Jugar</a>
     </div>

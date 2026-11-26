@@ -5,8 +5,12 @@
         <h1 class="titulo">Hola, {{nombre_usuario}}</h1>
         <div class="lobby-datos">
             <span class="dato-chip">{{#nivel}}{{> partials/nivel}}{{/nivel}} Nivel</span>
-            <span class="dato-chip"><b class="numero">{{elo}}</b> elo</span>
+            {{#temporada}}
+            <a href="{{base}}/ranking" class="dato-chip" title="Puntaje en el ranking de {{temporada}}"><b class="numero">{{puntos}}</b> ELO del mes</a>
+            <a href="{{base}}/ranking" class="dato-chip">{{#puesto}}<b class="numero">#{{puesto}}</b> en el ranking{{/puesto}}{{^puesto}}Sin puesto este mes{{/puesto}}</a>
+            {{/temporada}}
         </div>
+        {{#es_staff}}<p class="lobby-bajada">Tu cuenta es del equipo (editor o admin): podés jugar, pero no entrás al ranking.</p>{{/es_staff}}
     </header>
     {{/jugador}}
 
@@ -26,6 +30,33 @@
             <span>{{#partida_en_curso}}Seguir{{/partida_en_curso}}{{^partida_en_curso}}Jugar{{/partida_en_curso}}</span>
         </a>
     </div>
+
+    <!-- Navegación principal del lobby -->
+    <nav class="lobby-acciones" aria-label="Acciones del lobby">
+        <a href="{{base}}/juego" class="btn btn-primario">▶ {{#partida_en_curso}}Seguir partida{{/partida_en_curso}}{{^partida_en_curso}}Nueva partida{{/partida_en_curso}}</a>
+        <a href="{{base}}/ranking" class="btn btn-secundario">🏆 Ranking</a>
+        <a href="{{base}}/proponer" class="btn btn-secundario">＋ Sugerir pregunta</a>
+    </nav>
+
+    {{#jugador}}
+    <!-- Historial de partidas del jugador -->
+    <div class="card lobby-historial">
+        <div class="lista-cabecera">
+            <h2 class="subtitulo">Mis últimas partidas</h2>
+            <a href="{{base}}/perfil" class="texto-secundario">Ver perfil →</a>
+        </div>
+        {{#historial}}
+        <div class="partida-fila">
+            <span class="resultado {{#victoria}}resultado-v{{/victoria}}">{{#victoria}}V{{/victoria}}{{^victoria}}D{{/victoria}}</span>
+            <span class="partida-letras">{{letras}}</span>
+            <span class="texto-secundario">{{aciertos}} correctas</span>
+            <b class="numero">+{{puntos}}</b>
+            <small class="texto-secundario">{{fecha}}</small>
+        </div>
+        {{/historial}}
+        {{^historial}}<p class="texto-secundario">Todavía no jugaste ninguna partida. ¡Tocá JUGAR!</p>{{/historial}}
+    </div>
+    {{/jugador}}
 
     <ul class="lobby-reglas">
         <li><b>❤ 3 vidas</b><span>Si fallás 2 de 3 en una categoría, perdés una.</span></li>

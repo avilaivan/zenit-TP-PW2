@@ -6,7 +6,7 @@
  *     C:\xampp\php\php.exe herramientas\reiniciar_base.php
  *
  * ¡OJO! Borra TODAS las tablas (cuentas, partidas, reportes) y las vuelve a
- * crear con la estructura nueva, las preguntas y la cuenta admin / Zenit#Admin2026.
+ * crear con la estructura nueva, las preguntas y las cuentas admin / Zenit#Admin2026 y editor / Zenit#Editor2026.
  * Es lo mismo que importar zenit.sql desde phpMyAdmin.
  */
 if (PHP_SAPI !== 'cli') {

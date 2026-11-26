@@ -67,4 +67,35 @@ class RespuestaModel
              ORDER BY c.id'
         );
     }
+
+    // ── Dificultad dinámica (punto 3.6) ───────────────
+
+    /** [pregunta_id => ['jugadas' => n, 'aciertos' => n]] de las preguntas pedidas. */
+    public function estadisticasDe(array $preguntaIds): array
+    {
+        if ($preguntaIds === []) {
+            return [];
+        }
+        $marcas = implode(',', array_fill(0, count($preguntaIds), '?'));
+        $filas = $this->db->queryAll(
+            "SELECT pregunta_id, COUNT(*) AS jugadas, SUM(correcta) AS aciertos
+             FROM respuesta WHERE pregunta_id IN ($marcas) GROUP BY pregunta_id",
+            array_map('intval', array_values($preguntaIds))
+        );
+        $datos = [];
+        foreach ($filas as $f) {
+            $datos[(int) $f['pregunta_id']] = ['jugadas' => (int) $f['jugadas'], 'aciertos' => (int) $f['aciertos']];
+        }
+        return $datos;
+    }
+
+    /** Ratio histórico del jugador: ['respondidas' => n, 'correctas' => n]. */
+    public function totalesDe(int $usuarioId): array
+    {
+        $fila = $this->db->queryOne(
+            'SELECT COUNT(*) AS respondidas, COALESCE(SUM(correcta), 0) AS correctas FROM respuesta WHERE usuario_id = ?',
+            [$usuarioId]
+        );
+        return array_map('intval', $fila);
+    }
 }

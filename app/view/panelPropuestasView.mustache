@@ -2,10 +2,10 @@
     {{> partials/panel-tabs}}
 
     <div class="panel-filtros">
-        {{#filtros_estado}}<a href="{{base}}/panel/propuestas?estado={{valor}}" class="chip-filtro {{#elegida}}activo{{/elegida}}">{{texto}}</a>{{/filtros_estado}}
+        {{#filtros_estado}}<a href="{{base}}/editor/propuestas?estado={{valor}}" class="chip-filtro {{#elegida}}activo{{/elegida}}">{{texto}}</a>{{/filtros_estado}}
     </div>
     <div class="panel-filtros">
-        {{#chips}}<a href="{{base}}/panel/propuestas?estado={{estado}}&amp;categoria={{id}}" class="chip-filtro chip-cat {{#elegida}}activo{{/elegida}}" style="--c: {{color}}">{{emoji}} {{nombre}} <b>{{n}}</b></a>{{/chips}}
+        {{#chips}}<a href="{{base}}/editor/propuestas?estado={{estado}}&amp;categoria={{id}}" class="chip-filtro chip-cat {{#elegida}}activo{{/elegida}}" style="--c: {{color}}">{{emoji}} {{nombre}} <b>{{n}}</b></a>{{/chips}}
     </div>
 
     {{#propuestas}}
@@ -22,14 +22,14 @@
         </ul>
         {{#pendiente}}
         <div class="acciones">
-            <a href="{{base}}/panel/revisar?id={{id}}&amp;volver={{volver_url}}" class="btn btn-secundario btn-chico">✎ Revisar / corregir</a>
-            <form method="post" action="{{base}}/panel/aprobar">
+            <a href="{{base}}/editor/revisar?id={{id}}&amp;volver={{volver_url}}" class="btn btn-secundario btn-chico">✎ Revisar / corregir</a>
+            <form method="post" action="{{base}}/editor/aprobar">
                 <input type="hidden" name="csrf" value="{{csrf}}">
                 <input type="hidden" name="id" value="{{id}}">
                 <input type="hidden" name="volver" value="{{volver}}">
                 <button class="btn btn-primario btn-chico">✓ Aprobar</button>
             </form>
-            <form method="post" action="{{base}}/panel/rechazar">
+            <form method="post" action="{{base}}/editor/rechazar">
                 <input type="hidden" name="csrf" value="{{csrf}}">
                 <input type="hidden" name="id" value="{{id}}">
                 <input type="hidden" name="volver" value="{{volver}}">
@@ -37,7 +37,7 @@
             </form>
         </div>
         {{/pendiente}}
-        {{^pendiente}}{{#pregunta_id}}<p class="texto-secundario">Ahora es la <a href="{{base}}/panel/editar?id={{pregunta_id}}">pregunta #{{pregunta_id}}</a>.</p>{{/pregunta_id}}{{/pendiente}}
+        {{^pendiente}}{{#pregunta_id}}<p class="texto-secundario">Ahora es la <a href="{{base}}/editor/editar?id={{pregunta_id}}">pregunta #{{pregunta_id}}</a>.</p>{{/pregunta_id}}{{/pendiente}}
     </article>
     {{/propuestas}}
     {{^propuestas}}

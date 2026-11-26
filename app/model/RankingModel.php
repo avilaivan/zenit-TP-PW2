@@ -5,77 +5,99 @@ namespace app\model;
 use MyDatabase;
 
 /**
- * Ranking de jugadores por puntos (el "elo" del perfil).
+ * Ranking MENSUAL (temporadas): cada mes empieza de cero.
  *
- * Entran solo cuentas verificadas, con rol jugador, sin baneo y que jugaron al menos una pregunta.
- * Los admins pueden jugar pero NUNCA rankean (es un perfil privado del staff).
- * Desempate: más respuestas correctas y, si siguen iguales, el que se registró primero.
- * $paises = null → ranking global; ["Argentina"] → de un país; los países de una región → de esa región.
+ * Los puntos de un jugador en el ranking son la suma de los puntos de las partidas que
+ * jugó ESE mes (tabla partida). No se borra nada: al cambiar el mes, la suma del mes nuevo
+ * arranca en 0 para todos y los meses anteriores quedan como historial de temporadas.
+ * Así el ranking se mueve de verdad (punto 2.4 de la grilla) y no ganan siempre los mismos.
+ *
+ * Entran solo jugadores (rol 'jugador') verificados, sin baneo y que jugaron en ese mes.
+ * Desempate: más respuestas correctas en el mes y, si siguen iguales, el que se registró primero.
+ *
+ * $paises: null = global; ["Argentina"] = un país; los países de una región = esa región.
+ * $desde / $hasta: inicio del mes y del mes siguiente ('Y-m-d H:i:s').
  */
 class RankingModel
 {
-    private const BASE = "FROM usuario WHERE activo = 1 AND rol = 'jugador' AND baneado = 0 AND respondidas > 0";
-
     public function __construct(private MyDatabase $db)
     {
     }
 
-    public function top(?array $paises, int $cantidad): array
+    public function top(?array $paises, string $desde, string $hasta, int $cantidad): array
     {
-        [$filtro, $parametros] = self::filtroPaises($paises);
+        [$sql, $parametros] = $this->base($paises, $desde, $hasta);
         $cantidad = max(1, min(200, $cantidad));
         return $this->db->queryAll(
-            'SELECT id, nombre_usuario, nombre_completo, foto_perfil, pais, ciudad, puntos, respondidas, correctas,
-                    partidas_jugadas, partidas_ganadas ' . self::BASE . $filtro . "
-             ORDER BY puntos DESC, correctas DESC, id ASC
+            "SELECT u.id, u.nombre_usuario, u.nombre_completo, u.foto_perfil, u.pais, u.ciudad, u.puntos, u.respondidas, u.correctas,
+                    m.puntos_mes, m.correctas_mes
+             $sql
+             ORDER BY m.puntos_mes DESC, m.correctas_mes DESC, u.id ASC
              LIMIT $cantidad",
             $parametros
         );
     }
 
-    public function total(?array $paises): int
+    public function total(?array $paises, string $desde, string $hasta): int
     {
-        [$filtro, $parametros] = self::filtroPaises($paises);
-        return (int) $this->db->queryOne('SELECT COUNT(*) AS n ' . self::BASE . $filtro, $parametros)['n'];
+        [$sql, $parametros] = $this->base($paises, $desde, $hasta);
+        return (int) $this->db->queryOne("SELECT COUNT(*) AS n $sql", $parametros)['n'];
     }
 
-    /** Posición del jugador en ese ranking (null si no entra: no jugó o no es jugador). */
-    public function posicion(array $usuario, ?array $paises): ?int
+    /** Puntos y correctas del jugador en el mes (null si no jugó ese mes). */
+    public function delMes(int $usuarioId, string $desde, string $hasta): ?array
     {
-        if ((int) $usuario['activo'] !== 1 || $usuario['rol'] !== 'jugador' || (int) ($usuario['baneado'] ?? 0) === 1
-            || (int) $usuario['respondidas'] === 0) {
+        $fila = $this->db->queryOne(
+            'SELECT COALESCE(SUM(puntos), 0) AS puntos_mes, COALESCE(SUM(correctas), 0) AS correctas_mes, COUNT(*) AS partidas
+             FROM partida WHERE usuario_id = ? AND creada >= ? AND creada < ?',
+            [$usuarioId, $desde, $hasta]
+        );
+        return (int) $fila['partidas'] > 0 ? array_map('intval', $fila) : null;
+    }
+
+    /** Posición del jugador en ese ranking (null si no entra: no jugó ese mes o no es jugador). */
+    public function posicion(array $usuario, ?array $paises, string $desde, string $hasta): ?int
+    {
+        if ((int) $usuario['activo'] !== 1 || $usuario['rol'] !== 'jugador' || (int) ($usuario['baneado'] ?? 0) === 1) {
             return null;
         }
         if ($paises !== null && !in_array($usuario['pais'], $paises, true)) {
             return null;
         }
-        [$filtro, $parametros] = self::filtroPaises($paises);
-        $puntos = (int) $usuario['puntos'];
-        $correctas = (int) $usuario['correctas'];
+        $mio = $this->delMes((int) $usuario['id'], $desde, $hasta);
+        if ($mio === null) {
+            return null;
+        }
+        [$sql, $parametros] = $this->base($paises, $desde, $hasta);
+        // "(? + 0)": compara como número aunque el parámetro llegue como texto
+        $p = $mio['puntos_mes'];
+        $c = $mio['correctas_mes'];
         $adelante = $this->db->queryOne(
-            'SELECT COUNT(*) AS n ' . self::BASE . $filtro . '
-             AND (puntos > ? OR (puntos = ? AND correctas > ?) OR (puntos = ? AND correctas = ? AND id < ?))',
-            array_merge($parametros, [$puntos, $puntos, $correctas, $puntos, $correctas, (int) $usuario['id']])
+            "SELECT COUNT(*) AS n $sql
+             AND (m.puntos_mes > (? + 0) OR (m.puntos_mes = (? + 0) AND m.correctas_mes > (? + 0))
+                  OR (m.puntos_mes = (? + 0) AND m.correctas_mes = (? + 0) AND u.id < ?))",
+            array_merge($parametros, [$p, $p, $c, $p, $c, (int) $usuario['id']])
         );
         return (int) $adelante['n'] + 1;
     }
 
-    /** Países que tienen jugadores en el ranking, con cuántos hay. */
-    public function paises(): array
+    /** FROM … WHERE común: jugadores + sus puntos del mes (un renglón por jugador, nunca repetidos). */
+    private function base(?array $paises, string $desde, string $hasta): array
     {
-        return $this->db->queryAll(
-            'SELECT pais, COUNT(*) AS jugadores ' . self::BASE . ' GROUP BY pais ORDER BY jugadores DESC, pais ASC'
-        );
-    }
-
-    private static function filtroPaises(?array $paises): array
-    {
-        if ($paises === null) {
-            return ['', []];
+        $sql = "FROM usuario u
+                JOIN (SELECT usuario_id, SUM(puntos) AS puntos_mes, SUM(correctas) AS correctas_mes
+                      FROM partida WHERE creada >= ? AND creada < ?
+                      GROUP BY usuario_id) m ON m.usuario_id = u.id
+                WHERE u.activo = 1 AND u.rol = 'jugador' AND u.baneado = 0";
+        $parametros = [$desde, $hasta];
+        if ($paises !== null) {
+            if ($paises === []) {
+                $sql .= ' AND 1 = 0';
+            } else {
+                $sql .= ' AND u.pais IN (' . implode(',', array_fill(0, count($paises), '?')) . ')';
+                $parametros = array_merge($parametros, array_values($paises));
+            }
         }
-        if ($paises === []) {
-            return [' AND 1 = 0', []];
-        }
-        return [' AND pais IN (' . implode(',', array_fill(0, count($paises), '?')) . ')', array_values($paises)];
+        return [$sql, $parametros];
     }
 }

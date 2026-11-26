@@ -27,10 +27,18 @@ class CorreoService
     ) {
     }
 
-    public function codigo(array $usuario, string $codigo, string $proposito, int $minutos): bool
+    /** @param string|null $enlace link de activación (registro): un clic y la cuenta queda validada */
+    public function codigo(array $usuario, string $codigo, string $proposito, int $minutos, ?string $enlace = null): bool
     {
         [$titulo, $intro] = self::MOTIVOS[$proposito];
-        $cuerpo = '<p style="margin:0 0 6px">' . $intro . '</p>'
+        $boton = $enlace === null ? '' :
+            '<p style="margin:0 0 18px">Tocá el botón para activar tu cuenta:</p>'
+            . '<p style="margin:0 0 22px"><a href="' . htmlspecialchars($enlace) . '" style="display:inline-block;background:#89F900;'
+            . 'color:#0B0C0E;font-weight:900;font-style:italic;text-transform:uppercase;text-decoration:none;'
+            . 'padding:14px 26px;border-radius:12px">Activar mi cuenta</a></p>'
+            . '<p style="color:#9AA0A6;margin:0 0 18px;font-size:13px">¿No funciona el botón? Copiá este link: '
+            . htmlspecialchars($enlace) . '</p><p style="margin:0 0 6px">O ingresá este código en la página:</p>';
+        $cuerpo = $boton . '<p style="margin:0 0 6px">' . ($enlace === null ? $intro : '') . '</p>'
             . '<p style="font-size:38px;font-weight:900;letter-spacing:10px;color:#89F900;margin:22px 0">' . $codigo . '</p>'
             . '<p style="color:#9AA0A6;margin:0">Vence en ' . $minutos . ' minutos. Si no fuiste vos, ignorá este mail.</p>';
 

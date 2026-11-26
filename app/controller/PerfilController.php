@@ -6,6 +6,7 @@ use app\model\UsuarioModel;
 use app\service\CorreoService;
 use app\service\FotoPerfilService;
 use app\service\PerfilService;
+use app\service\RankingService;
 use app\service\ValidadorRegistro;
 use app\service\VerificacionService;
 use InvalidArgumentException;
@@ -41,7 +42,8 @@ class PerfilController
         private PerfilService $perfiles,
         private FotoPerfilService $fotos,
         private VerificacionService $verificacion,
-        private CorreoService $correo
+        private CorreoService $correo,
+        private RankingService $ranking
     ) {
     }
 
@@ -56,6 +58,16 @@ class PerfilController
             'nav_perfil' => true,
             'es_propio' => true,
             'perfil' => $this->perfiles->completo($usuario),
+            'temporada' => $this->ranking->temporadaDe($usuario),
+            // Vista PRIVADA: datos que solo ve el dueño del perfil
+            'privado' => [
+                'email' => $usuario['email'],
+                'nombre_completo' => $usuario['nombre_completo'],
+                'anio_nacimiento' => $usuario['anio_nacimiento'],
+                'sexo' => ['masculino' => 'Masculino', 'femenino' => 'Femenino'][$usuario['sexo']] ?? 'Prefiero no decirlo',
+                'miembro_desde' => date('d/m/Y', strtotime($usuario['creado'])),
+                'rol' => ucfirst($usuario['rol']),
+            ],
         ]);
     }
 
@@ -66,10 +78,10 @@ class PerfilController
         if ($usuario !== null && (int) $usuario['id'] === Session::usuarioId()) {
             Redirect::to('perfil');
         }
-        // Los admins tienen un perfil privado; los baneados y sin verificar tampoco se muestran
-        // (un admin sí puede verlos, para revisar cuentas desde el Panel).
+        // El staff (editor y admin) tiene perfil privado; los baneados y sin verificar tampoco se muestran
+        // (alguien del staff sí puede verlos).
         $visitante = Session::usuarioId() !== null ? $this->usuarios->buscarPorId(Session::usuarioId()) : null;
-        $soyAdmin = $visitante !== null && $visitante['rol'] === 'admin';
+        $soyAdmin = $visitante !== null && in_array($visitante['rol'], ['editor', 'admin'], true);
         $oculto = $usuario === null || !(int) $usuario['activo'] || (int) ($usuario['baneado'] ?? 0) === 1
             || $usuario['rol'] !== 'jugador';
         if ($usuario === null || ($oculto && !$soyAdmin)) {
@@ -79,6 +91,7 @@ class PerfilController
         $this->render->renderiza('perfil', [
             'es_propio' => false,
             'perfil' => $this->perfiles->completo($usuario),
+            'temporada' => $this->ranking->temporadaDe($usuario),
         ]);
     }
 

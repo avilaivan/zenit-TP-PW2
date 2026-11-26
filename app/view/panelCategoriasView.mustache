@@ -1,0 +1,58 @@
+<section class="panel">
+    {{> partials/panel-tabs}}
+
+    <div class="card">
+        <h2 class="subtitulo">Categorías</h2>
+        <p class="texto-secundario panel-nota">Las categorías dadas de baja no salen en la ruleta (sus preguntas se conservan). Una categoría necesita al menos {{minimo}} preguntas activas para salir en el juego.</p>
+
+        {{#lista}}
+        <div class="cat-admin {{^activa}}pp-inactiva{{/activa}}" style="--c: {{color}}">
+            {{^editando}}
+            <span class="cat-admin-emoji">{{emoji}}</span>
+            <div class="pp-texto">
+                <b>{{nombre}}</b>
+                <small>{{descripcion}}</small>
+                <small>{{preguntas_activas}} preguntas activas{{#preguntas_baja}} · {{preguntas_baja}} de baja{{/preguntas_baja}}{{^activa}} · <span class="estado estado-mal">Categoría de baja</span>{{/activa}}</small>
+            </div>
+            <div class="acciones">
+                <a href="{{base}}/editor/preguntas?categoria={{id}}" class="btn btn-secundario btn-chico">Ver preguntas</a>
+                <a href="{{base}}/editor/categorias?editar={{id}}#cat-{{id}}" class="btn btn-secundario btn-chico">✎ Modificar</a>
+                <form method="post" action="{{base}}/editor/estadoCategoria">
+                    <input type="hidden" name="csrf" value="{{csrf}}">
+                    <input type="hidden" name="id" value="{{id}}">
+                    {{#activa}}<input type="hidden" name="activa" value="0"><button class="btn btn-peligro btn-chico">Dar de baja</button>{{/activa}}
+                    {{^activa}}<input type="hidden" name="activa" value="1"><button class="btn btn-primario btn-chico">Dar de alta</button>{{/activa}}
+                </form>
+            </div>
+            {{/editando}}
+            {{#editando}}
+            <form method="post" action="{{base}}/editor/guardarCategoria" class="cat-form" id="cat-{{id}}">
+                <input type="hidden" name="csrf" value="{{csrf}}">
+                <input type="hidden" name="id" value="{{id}}">
+                <label class="campo"><span>Emoji</span><input type="text" name="emoji" value="{{emoji}}" maxlength="4" required></label>
+                <label class="campo"><span>Nombre</span><input type="text" name="nombre" value="{{nombre}}" maxlength="50" required></label>
+                <label class="campo"><span>Color</span><input type="color" name="color" value="{{color}}" required></label>
+                <label class="campo cat-form-desc"><span>Descripción</span><input type="text" name="descripcion" value="{{descripcion}}" maxlength="120"></label>
+                <div class="acciones">
+                    <button class="btn btn-primario btn-chico">Guardar</button>
+                    <a href="{{base}}/editor/categorias" class="btn btn-secundario btn-chico">Cancelar</a>
+                </div>
+            </form>
+            {{/editando}}
+        </div>
+        {{/lista}}
+    </div>
+
+    <form method="post" action="{{base}}/editor/guardarCategoria" class="card formulario">
+        <input type="hidden" name="csrf" value="{{csrf}}">
+        <input type="hidden" name="id" value="0">
+        <h2 class="subtitulo">+ Nueva categoría</h2>
+        <div class="cat-form">
+            <label class="campo"><span>Emoji</span><input type="text" name="emoji" maxlength="4" placeholder="🎵" required></label>
+            <label class="campo"><span>Nombre</span><input type="text" name="nombre" maxlength="50" placeholder="Música" required></label>
+            <label class="campo"><span>Color</span><input type="color" name="color" value="#B04CFF" required></label>
+            <label class="campo cat-form-desc"><span>Descripción</span><input type="text" name="descripcion" maxlength="120" placeholder="Bandas, discos e instrumentos"></label>
+        </div>
+        <button type="submit" class="btn btn-primario">Crear categoría</button>
+    </form>
+</section>

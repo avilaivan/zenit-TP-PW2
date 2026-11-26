@@ -1,0 +1,108 @@
+<section class="panel admin-reporte">
+    {{> partials/admin-tabs}}
+
+    <!-- Filtro temporal: todo lo de esta página se recalcula para el período -->
+    <div class="card admin-barra no-imprimir">
+        <div class="panel-filtros">
+            {{#periodos}}<a href="{{base}}/admin?periodo={{valor}}" class="chip-filtro {{#elegido}}activo{{/elegido}}">{{texto}}</a>{{/periodos}}
+        </div>
+        <button type="button" class="btn btn-secundario btn-chico" onclick="window.print()">🖨 Imprimir reporte</button>
+    </div>
+
+    <header class="solo-imprimir">
+        <h1>ZENIT · Reporte de la plataforma</h1>
+    </header>
+    <p class="texto-secundario admin-periodo">Período: <b>{{periodo_texto}}</b> · {{periodo_descripcion}} · generado el {{generado}}</p>
+
+    <!-- 6.1 Indicadores generales -->
+    {{#ind}}
+    <div class="panel-stats admin-stats">
+        <div class="card stat"><small>Jugadores (total)</small><b class="numero">{{jugadores_total}}</b><span class="texto-secundario">{{jugadores_activos}} jugaron en el período</span></div>
+        <div class="card stat"><small>Usuarios nuevos</small><b class="numero">{{usuarios_nuevos}}</b><span class="texto-secundario">registrados en el período</span></div>
+        <div class="card stat"><small>Partidas jugadas</small><b class="numero">{{partidas}}</b><span class="texto-secundario">{{respuestas}} respuestas · {{acierto}}% bien</span></div>
+        <div class="card stat"><small>Preguntas activas</small><b class="numero">{{preguntas_activas}}</b><span class="texto-secundario">{{preguntas_creadas}} creadas en el período</span></div>
+    </div>
+    {{/ind}}
+
+    <!-- 6.2 Gráficos -->
+    <div class="admin-graficos">
+        <div class="card grafico grafico-ancho"><h2 class="subtitulo">Partidas por día</h2><canvas id="g-dias" height="110"></canvas></div>
+        <div class="card grafico grafico-ancho"><h2 class="subtitulo">% de respuestas correctas por jugador</h2><canvas id="g-acierto" height="120"></canvas></div>
+        <div class="card grafico"><h2 class="subtitulo">Jugadores por país</h2><canvas id="g-paises"></canvas></div>
+        <div class="card grafico"><h2 class="subtitulo">Jugadores por sexo</h2><canvas id="g-sexo"></canvas></div>
+        <div class="card grafico"><h2 class="subtitulo">Jugadores por edad</h2><canvas id="g-edad"></canvas></div>
+    </div>
+
+    <!-- Tablas (son las que salen al imprimir) -->
+    <div class="card tabla-reporte">
+        <h2 class="subtitulo">Respuestas correctas por jugador</h2>
+        {{#hay_usuarios}}
+        <table>
+            <thead><tr><th>Jugador</th><th>País</th><th>Respondidas</th><th>Correctas</th><th>% correctas</th></tr></thead>
+            <tbody>
+            {{#usuarios}}<tr><td>{{usuario}}</td><td>{{pais}}</td><td>{{respondidas}}</td><td>{{correctas}}</td><td><b>{{porcentaje}}%</b></td></tr>{{/usuarios}}
+            </tbody>
+        </table>
+        {{/hay_usuarios}}
+        {{^hay_usuarios}}<p class="texto-secundario">No hubo respuestas en este período.</p>{{/hay_usuarios}}
+    </div>
+
+    <p class="texto-secundario admin-nota">Demografía: con un período elegido se cuentan los jugadores que jugaron en ese período; con "Todo", todos los registrados.</p>
+    <div class="admin-tablas">
+        <div class="card tabla-reporte">
+            <h2 class="subtitulo">Por país</h2>
+            <table><thead><tr><th>País</th><th>Jugadores</th><th>%</th></tr></thead><tbody>
+            {{#paises}}<tr><td>{{#bandera}}<img class="bandera" src="{{imagen}}" alt="">{{/bandera}} {{etiqueta}}</td><td>{{n}}</td><td>{{porcentaje}}%</td></tr>{{/paises}}
+            {{^paises}}<tr><td colspan="3">Sin datos</td></tr>{{/paises}}
+            </tbody></table>
+        </div>
+        <div class="card tabla-reporte">
+            <h2 class="subtitulo">Por sexo</h2>
+            <table><thead><tr><th>Sexo</th><th>Jugadores</th><th>%</th></tr></thead><tbody>
+            {{#sexos}}<tr><td>{{etiqueta}}</td><td>{{n}}</td><td>{{porcentaje}}%</td></tr>{{/sexos}}
+            {{^sexos}}<tr><td colspan="3">Sin datos</td></tr>{{/sexos}}
+            </tbody></table>
+        </div>
+        <div class="card tabla-reporte">
+            <h2 class="subtitulo">Por grupo de edad</h2>
+            <table><thead><tr><th>Grupo</th><th>Jugadores</th><th>%</th></tr></thead><tbody>
+            {{#edades}}<tr><td>{{etiqueta}}</td><td>{{n}}</td><td>{{porcentaje}}%</td></tr>{{/edades}}
+            </tbody></table>
+        </div>
+    </div>
+</section>
+
+<!-- Gráficos: Chart.js (MIT) desde CDN. Los datos los arma el servidor (JSON). -->
+<script id="datos-graficos" type="application/json">{{{graficos_json}}}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        if (!window.Chart) { return; }
+        var d = JSON.parse(document.getElementById('datos-graficos').textContent);
+        var colores = ['#89F900', '#3A7BFF', '#FFD400', '#FF3B4F', '#B04CFF', '#00D1C1', '#FF7A00', '#F2F3F5', '#7C8794', '#2BB673'];
+        Chart.defaults.color = '#A7AFB8';
+        Chart.defaults.borderColor = 'rgba(255,255,255,.08)';
+        Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+        function barras(id, datos, sufijo, horizontal) {
+            new Chart(document.getElementById(id), {
+                type: 'bar',
+                data: { labels: datos.etiquetas, datasets: [{ data: datos.valores, backgroundColor: '#89F900', borderRadius: 6 }] },
+                options: { indexAxis: horizontal ? 'y' : 'x', plugins: { legend: { display: false },
+                    tooltip: { callbacks: { label: function (c) { return c.formattedValue + (sufijo || ''); } } } },
+                    scales: { x: { beginAtZero: true }, y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+        }
+        function torta(id, datos) {
+            new Chart(document.getElementById(id), {
+                type: 'doughnut',
+                data: { labels: datos.etiquetas, datasets: [{ data: datos.valores, backgroundColor: colores, borderWidth: 0 }] },
+                options: { plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+        barras('g-dias', d.dias, ' partidas');
+        barras('g-acierto', d.acierto, '%');
+        barras('g-paises', d.paises, ' jugadores', true);
+        torta('g-sexo', d.sexo);
+        torta('g-edad', d.edad);
+    })();
+</script>

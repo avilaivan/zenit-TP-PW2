@@ -85,7 +85,8 @@ class PerfilService
         }, $this->media->decorarCategorias($this->estadisticas->porCategoria($usuarioId)));
     }
 
-    private function historial(int $usuarioId): array
+    /** Últimas partidas terminadas con su resultado (perfil y lobby). */
+    public function historial(int $usuarioId, int $cantidad = 5): array
     {
         return array_map(fn(array $p) => [
             'victoria' => $p['resultado'] === 'victoria',
@@ -93,6 +94,6 @@ class PerfilService
             'puntos' => (int) $p['puntos'],
             'aciertos' => $p['correctas'] . '/' . $p['respondidas'],
             'fecha' => date('d/m H:i', strtotime($p['terminada'] ?? $p['creada'])),
-        ], $this->partidas->ultimas($usuarioId));
+        ], $this->partidas->ultimas($usuarioId, $cantidad));
     }
 }

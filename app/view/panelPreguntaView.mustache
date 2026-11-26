@@ -1,7 +1,8 @@
 <section class="panel panel-angosto">
     {{> partials/panel-tabs}}
 
-    <a href="{{base}}/{{volver}}" class="volver">← Volver</a>
+    {{^es_alta}}<a href="{{base}}/{{volver}}" class="volver">← Volver</a>{{/es_alta}}
+    {{#es_alta}}<p class="texto-secundario">Alta de una pregunta nueva: queda activa en el juego apenas la guardás. Completá las 6 respuestas y marcá la correcta.</p>{{/es_alta}}
 
     {{#es_edicion}}
     <div class="card pregunta-meta">
@@ -9,7 +10,7 @@
         <span><small>Jugadas</small><b class="numero">{{jugadas}}</b></span>
         <span><small>Acierto</small><b class="numero">{{acierto}}%</b></span>
         <span><small>Reportes</small><b class="numero">{{reportes}}</b></span>
-        <span><small>Estado</small><b class="{{#activa}}texto-ok{{/activa}}{{^activa}}texto-alerta{{/activa}}">{{#activa}}Activa{{/activa}}{{^activa}}Desactivada{{/activa}}</b></span>
+        <span><small>Estado</small><b class="{{#activa}}texto-ok{{/activa}}{{^activa}}texto-alerta{{/activa}}">{{#activa}}Activa{{/activa}}{{^activa}}De baja{{/activa}}</b></span>
     </div>
     {{/es_edicion}}
 
@@ -48,28 +49,29 @@
 
         <div class="acciones">
             {{#es_edicion}}<button type="submit" class="btn btn-primario">Guardar cambios</button>{{/es_edicion}}
+            {{#es_alta}}<button type="submit" class="btn btn-primario">+ Crear pregunta</button>{{/es_alta}}
             {{#es_propuesta}}<button type="submit" class="btn btn-primario">✓ Aprobar y sumar al juego</button>{{/es_propuesta}}
         </div>
     </form>
 
     {{#es_edicion}}
-    <form method="post" action="{{base}}/panel/activar" class="card acciones">
+    <form method="post" action="{{base}}/editor/activar" class="card acciones">
         <input type="hidden" name="csrf" value="{{csrf}}">
         <input type="hidden" name="id" value="{{id}}">
         <input type="hidden" name="volver" value="{{volver}}">
         {{#activa}}
-        <p class="texto-secundario">Si la pregunta tiene un error grave, desactivala: deja de salir en el juego (no se borra).</p>
-        <input type="hidden" name="activa" value="0"><button class="btn btn-peligro btn-chico">Desactivar pregunta</button>
+        <p class="texto-secundario">Dar de baja: deja de salir en el juego, pero no se borra (conserva sus estadísticas).</p>
+        <input type="hidden" name="activa" value="0"><button class="btn btn-peligro btn-chico">Dar de baja</button>
         {{/activa}}
         {{^activa}}
         <p class="texto-secundario">Esta pregunta no sale en el juego.</p>
-        <input type="hidden" name="activa" value="1"><button class="btn btn-secundario btn-chico">Activar pregunta</button>
+        <input type="hidden" name="activa" value="1"><button class="btn btn-secundario btn-chico">Volver a dar de alta</button>
         {{/activa}}
     </form>
     {{/es_edicion}}
 
     {{#es_propuesta}}
-    <form method="post" action="{{base}}/panel/rechazar" class="card acciones">
+    <form method="post" action="{{base}}/editor/rechazar" class="card acciones">
         <input type="hidden" name="csrf" value="{{csrf}}">
         <input type="hidden" name="id" value="{{id}}">
         <input type="hidden" name="volver" value="{{volver}}">

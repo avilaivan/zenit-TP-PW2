@@ -45,11 +45,11 @@ class MediaService
         return $this->raiz . 'logo/zenit-logo.png';
     }
 
-    /** Agrega a la categoría su emoji (de categorias.ini). */
+    /** Emoji de la categoría: el de la base (lo edita el editor); si no hay, el de categorias.ini. */
     public function decorarCategoria(array $categoria): array
     {
         $slug = $categoria['slug'] ?? '';
-        $categoria['emoji'] = $this->emojis()[$slug] ?? ($categoria['emoji'] ?? '❔');
+        $categoria['emoji'] = ($categoria['emoji'] ?? '') !== '' ? $categoria['emoji'] : ($this->emojis()[$slug] ?? '❔');
         return $categoria;
     }
 

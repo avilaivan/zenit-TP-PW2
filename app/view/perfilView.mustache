@@ -64,13 +64,33 @@
 
         <!-- Números principales -->
         <div class="card perfil-stats">
-            <div class="stat stat-elo"><small>Elo</small><b class="numero">{{elo}}</b></div>
+            {{#temporada}}
+            <div class="stat stat-elo"><small>ELO · {{temporada}}</small><b class="numero">{{puntos}}</b></div>
+            <div class="stat"><small>Puesto del mes</small><b class="numero">{{#puesto}}#{{puesto}}{{/puesto}}{{^puesto}}–{{/puesto}}</b></div>
+            {{/temporada}}
+            <div class="stat"><small>Puntos totales</small><b class="numero">{{elo}}</b></div>
             <div class="stat"><small>Acierto</small><b class="numero">{{acierto}}%</b></div>
             <div class="stat"><small>Respondidas</small><b class="numero">{{respondidas}}</b></div>
             <div class="stat"><small>Correctas</small><b class="numero">{{correctas}}</b></div>
             <div class="stat"><small>Partidas</small><b class="numero">{{partidas_jugadas}}</b></div>
             <div class="stat"><small>Victorias</small><b class="numero">{{partidas_ganadas}}</b></div>
         </div>
+
+        {{#es_propio}}{{#privado}}
+        <!-- Vista PRIVADA: solo la ve el dueño del perfil -->
+        <div class="card perfil-privado">
+            <h2 class="subtitulo">🔒 Mis datos <small class="texto-secundario">(solo los ves vos)</small></h2>
+            <dl class="datos-privados">
+                <div><dt>Nombre completo</dt><dd>{{nombre_completo}}</dd></div>
+                <div><dt>Email</dt><dd>{{email}}</dd></div>
+                <div><dt>Año de nacimiento</dt><dd>{{anio_nacimiento}}</dd></div>
+                <div><dt>Sexo</dt><dd>{{sexo}}</dd></div>
+                <div><dt>Miembro desde</dt><dd>{{miembro_desde}}</dd></div>
+                <div><dt>Rol</dt><dd>{{rol}}</dd></div>
+            </dl>
+            <a href="{{base}}/perfil/editar" class="btn btn-secundario btn-chico">✎ Editar perfil</a>
+        </div>
+        {{/privado}}{{/es_propio}}
 
         <!-- Acierto por categoría (0 a 100 %) -->
         <div class="card perfil-categorias">

@@ -3,8 +3,10 @@
 namespace app\controller;
 
 use app\model\UsuarioModel;
+use app\service\FotoPerfilService;
 use app\service\ValidadorRegistro;
 use app\service\VerificacionService;
+use InvalidArgumentException;
 use MustacheRender;
 use Redirect;
 use Request;
@@ -30,7 +32,8 @@ class RegistroController
         private MustacheRender $render,
         private UsuarioModel $usuarios,
         private ValidadorRegistro $validador,
-        private VerificacionService $verificacion
+        private VerificacionService $verificacion,
+        private FotoPerfilService $fotos
     ) {
     }
 
@@ -56,9 +59,54 @@ class RegistroController
             return;
         }
 
+        // Foto de perfil (opcional): se valida y se guarda ANTES de crear la cuenta
+        $foto = null;
+        $archivo = Request::archivo('foto_perfil');
+        if ($archivo !== null && ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            try {
+                $foto = $this->fotos->guardar($archivo);
+            } catch (InvalidArgumentException $e) {
+                $this->mostrarFormularioConError($e->getMessage(), $datos);
+                return;
+            }
+        }
+
         $id = $this->usuarios->crear($datos);
+        if ($foto !== null) {
+            $this->usuarios->actualizarFoto($id, $foto);
+        }
         $this->enviarCodigo($this->usuarios->buscarPorId($id));
         Redirect::to('registro/verificar');
+    }
+
+    /**
+     * Link de activación del mail: /registro/activar?u=ID&c=CÓDIGO.
+     * Hasta que la cuenta no se valida (por link o código) no se puede iniciar sesión.
+     */
+    public function activar(): void
+    {
+        $usuario = $this->usuarios->buscarPorId((int) Request::get('u', 0));
+        if ($usuario === null) {
+            Session::flash('error', 'El link de activación no es válido.');
+            Redirect::to('login');
+        }
+        if ((int) $usuario['activo'] === 1) {
+            Session::flash('info', 'Tu cuenta ya estaba activada. Iniciá sesión.');
+            Redirect::to('login');
+        }
+        $codigo = preg_replace('/\D/', '', (string) Request::get('c', ''));
+        $resultado = $this->verificacion->verificar($usuario, $codigo, VerificacionService::REGISTRO);
+        if ($resultado !== VerificacionService::OK) {
+            Session::set('verificar_id', (int) $usuario['id']);
+            Session::flash('error', VerificacionService::MENSAJES[$resultado] . ' Pedí un código nuevo.');
+            Redirect::to('registro/verificar');
+        }
+
+        $this->usuarios->activar((int) $usuario['id']);
+        Session::borrar('verificar_id');
+        Session::iniciar($usuario);
+        Session::flash('ok', '¡Cuenta activada! Bienvenido a ZENIT, ' . $usuario['nombre_usuario'] . '.');
+        Redirect::to('');
     }
 
     public function verificar(): void

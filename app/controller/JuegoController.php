@@ -11,6 +11,7 @@ use DomainException;
 use Json;
 use Log;
 use MustacheRender;
+use Redirect;
 use Request;
 use Session;
 use Throwable;
@@ -40,7 +41,19 @@ class JuegoController
 
     public function show(): void
     {
-        Session::requerirLogin('Iniciá sesión o creá una cuenta para jugar.');
+        $usuarioId = Session::requerirLogin('Iniciá sesión o creá una cuenta para jugar.');
+        // La página del juego nunca se guarda en caché: "Atrás" vuelve a pedirla al servidor.
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        // Partida ya terminada (volver atrás, F5 en la pantalla final, URL vieja): se rechaza y
+        // se manda al lobby. La máquina de estados vive en el servidor (punto 4.7 de la grilla).
+        $estado = $this->juego->estado($usuarioId);
+        if ($estado !== null && $estado['fase'] === JuegoService::FASE_FIN) {
+            $this->juego->abandonar($usuarioId); // solo limpia la sesión (ya estaba cerrada)
+            Session::flash('info', !empty($estado['abandono_por_tiempo'])
+                ? 'Perdiste la partida: dejaste una pregunta sin responder y se terminó el tiempo.'
+                : 'Esa partida ya terminó. Tocá JUGAR para empezar otra.');
+            Redirect::to('');
+        }
         $this->render->renderiza('juego', [
             'nav_jugar' => true,
             'modo_juego' => true,
@@ -52,7 +65,7 @@ class JuegoController
             ),
             // Ítems de muestra para la ruleta antes del primer giro
             'categorias_json' => json_encode(
-                array_map([RuletaService::class, 'paraTira'], $this->categorias->todas()),
+                array_map([RuletaService::class, 'paraTira'], $this->categorias->paraJugar()),
                 JSON_UNESCAPED_UNICODE
             ),
             'reglas' => [

@@ -38,6 +38,13 @@ class JuegoService
     /** Al empezar un ciclo nuevo de una categoría, las últimas N vistas siguen bloqueadas. */
     private const RECIENTES_SIN_REPETIR = 12;
 
+    /**
+     * Si el jugador deja una pregunta abierta (cierra la pestaña, se va) y vuelve después de
+     * este tiempo de más, la partida se da por PERDIDA (punto 4.2 de la grilla).
+     * Entre el límite y este margen, la respuesta solo cuenta como incorrecta (red lenta, pestaña dormida).
+     */
+    private const SEGUNDOS_ABANDONO = 15;
+
     public function __construct(
         private EstadoJuego $almacen,
         private RuletaService $ruleta,
@@ -57,13 +64,20 @@ class JuegoService
     /** Estado actual para dibujar la pantalla (null si no hay partida). */
     public function estado(int $usuarioId): ?array
     {
-        $estado = $this->cargar($usuarioId);
+        try {
+            $estado = $this->cargar($usuarioId);
+        } catch (DomainException) {
+            return null; // la cerró otra pestaña: no hay partida para mostrar
+        }
         return $estado ? $this->publico($estado) : null;
     }
 
     public function iniciar(int $usuarioId): array
     {
         $this->abandonar($usuarioId); // una partida a medias cuenta como derrota
+        // Una única partida en curso por jugador (punto 4.5): si quedó otra abierta en otra
+        // pestaña o dispositivo, se da por perdida y esa sesión ya no puede seguir jugándola.
+        $this->partidas->cerrarAbiertas($usuarioId);
         $estado = EstadoJuego::nuevo($this->partidas->crear($usuarioId), $usuarioId);
         $this->almacen->guardar($estado);
         return $this->publico($estado);
@@ -72,7 +86,7 @@ class JuegoService
     public function girar(int $usuarioId): array
     {
         $estado = $this->exigirFase($usuarioId, self::FASE_GIRAR);
-        $categorias = $this->categorias->todas();
+        $categorias = $this->categorias->paraJugar(); // solo activas y con preguntas
 
         if ($estado['rondas_superadas'] >= ReglasJuego::RONDAS_PARA_LETRA) {
             $ganador = RuletaService::ITEM_LETRA;
@@ -128,8 +142,10 @@ class JuegoService
             $opciones[] = ['id' => (int) $id, 'letra' => self::LETRAS_OPCION[$i], 'texto' => $textos[$id]];
         }
 
+        $stats = $this->respuestas->estadisticasDe([(int) $pregunta['id']])[(int) $pregunta['id']] ?? ['jugadas' => 0, 'aciertos' => 0];
         return [
             'enunciado' => $pregunta['enunciado'],
+            'dificultad' => Dificultad::NOMBRES[Dificultad::dePregunta($stats['jugadas'], $stats['aciertos'])],
             'categoria' => RuletaService::paraTira($categoria),
             'opciones' => $opciones,
             'tiempo_total' => ReglasJuego::SEGUNDOS_POR_PREGUNTA,
@@ -316,8 +332,7 @@ class JuegoService
         $yaVistas = array_merge($estado['vistas'], $this->vistas->deCategoria($usuarioId, $categoriaId));
         $disponibles = array_values(array_diff($todas, $yaVistas));
 
-        shuffle($disponibles);
-        $elegidas = array_slice($disponibles, 0, $cantidad);
+        $elegidas = array_slice($this->ordenarPorDificultad($disponibles, $usuarioId), 0, $cantidad);
 
         if (count($elegidas) < $cantidad) {
             // Ya vio (casi) todas las de esta categoría: se usan primero las que le
@@ -341,6 +356,31 @@ class JuegoService
         return $elegidas;
     }
 
+    /**
+     * Dificultad dinámica (punto 3.6): primero van las preguntas de la dificultad que le toca
+     * al jugador según su % de aciertos; después, como reserva, las demás (todas mezcladas).
+     */
+    private function ordenarPorDificultad(array $ids, int $usuarioId): array
+    {
+        $jugador = $this->respuestas->totalesDe($usuarioId);
+        $objetivo = Dificultad::paraJugador($jugador['respondidas'], $jugador['correctas']);
+        $stats = $this->respuestas->estadisticasDe($ids);
+
+        $acordes = [];
+        $resto = [];
+        foreach ($ids as $id) {
+            $s = $stats[$id] ?? ['jugadas' => 0, 'aciertos' => 0];
+            if (Dificultad::dePregunta($s['jugadas'], $s['aciertos']) === $objetivo) {
+                $acordes[] = $id;
+            } else {
+                $resto[] = $id;
+            }
+        }
+        shuffle($acordes);
+        shuffle($resto);
+        return array_merge($acordes, $resto);
+    }
+
     // ════════════════════════════════════════════════
     //  Puntos, estadísticas y fin de partida
     // ════════════════════════════════════════════════
@@ -351,6 +391,7 @@ class JuegoService
         $this->estadisticas->registrarRespuesta($estado['usuario_id'], (int) $pregunta['categoria_id'], $acerto);
         // Historial por pregunta: veces jugada y % de acierto (Panel → Preguntas y Actividad)
         $this->respuestas->registrar($estado['partida_id'], $estado['usuario_id'], (int) $pregunta['id'], $acerto, $fueraDeTiempo);
+        $this->partidas->sumar($estado['partida_id'], 0, 1, $acerto ? 1 : 0);
 
         if ($acerto) {
             $estado['correctas']++;
@@ -365,6 +406,7 @@ class JuegoService
     {
         $estado['puntos'] += $puntos;
         $this->estadisticas->sumarPuntos($estado['usuario_id'], $puntos);
+        $this->partidas->sumar($estado['partida_id'], $puntos); // ranking del mes al instante
     }
 
     private function finalizar(array &$estado, string $resultado): void
@@ -395,7 +437,28 @@ class JuegoService
     private function cargar(int $usuarioId): ?array
     {
         $estado = $this->almacen->obtener();
-        return ($estado && $estado['usuario_id'] === $usuarioId) ? $estado : null;
+        if (!$estado || $estado['usuario_id'] !== $usuarioId) {
+            return null;
+        }
+        if ($estado['fase'] === self::FASE_FIN) {
+            return $estado;
+        }
+
+        // ¿La cerró otra pestaña/dispositivo al empezar una partida nueva? (una sola en curso)
+        if (!$this->partidas->sigueEnCurso($estado['partida_id'])) {
+            $this->almacen->borrar();
+            throw new DomainException('Esta partida se cerró porque empezaste otra en otra pestaña o dispositivo.');
+        }
+
+        // ¿Dejó una pregunta abierta y volvió mucho después? → partida perdida (el reloj es del servidor).
+        $inicio = $estado['ronda']['inicio'] ?? null;
+        if ($estado['fase'] === self::FASE_PREGUNTA && $inicio !== null
+            && microtime(true) - $inicio > ReglasJuego::SEGUNDOS_POR_PREGUNTA + self::SEGUNDOS_ABANDONO) {
+            $estado['abandono_por_tiempo'] = true;
+            $this->finalizar($estado, 'derrota');
+            $this->almacen->guardar($estado);
+        }
+        return $estado;
     }
 
     private function exigirFase(int $usuarioId, string $fase): array
@@ -454,6 +517,7 @@ class JuegoService
             'origen_premio' => $estado['origen_premio'],
             'puede_elegir_vida' => $estado['vidas'] < ReglasJuego::VIDAS_MAXIMAS,
             'resultado' => $estado['resultado'],
+            'abandono_por_tiempo' => $estado['abandono_por_tiempo'] ?? false,
             'ronda' => $ronda === null ? null : [
                 'tipo' => $ronda['tipo'],
                 'categoria' => $ronda['categoria'],

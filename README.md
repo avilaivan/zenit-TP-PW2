@@ -20,9 +20,20 @@ PHP + MySQL con MVC propio (sin frameworks) y vistas Mustache. Responsive: la mi
 
 ## Roles
 
-- **Jugador**: todas las cuentas nuevas. Ven Jugar, Ranking, Crear pregunta, Perfil y ZENIT+.
-- **Admin**: además ven **Panel**. Solo un admin puede hacer admin a otra cuenta (Panel → Usuarios y roles). Los admins pueden jugar pero **no rankean**, y su perfil es privado (no aparece en el buscador ni se puede abrir).
-- **Baneado**: no puede entrar ni jugar; ve "Cuenta suspendida" (con el motivo) hasta que un admin lo desbanee.
+| Rol | Qué hace | Cómo se asigna |
+|---|---|---|
+| **Jugador** | Juega, ve el ranking, busca perfiles y propone preguntas | Toda cuenta nueva |
+| **Editor** | Panel **Editor**: ABM de preguntas (paginado) y categorías, preguntas reportadas (aprobar o dar de baja) y preguntas sugeridas (aprobar o rechazar) | Solo por SQL |
+| **Admin** | Panel **Admin**: indicadores, gráficos y tablas (aciertos por jugador, países, sexo, edad), filtro por día/semana/mes/año e impresión; actividad de los jugadores | Solo por SQL |
+
+- Cuentas iniciales: **admin / Zenit#Admin2026** y **editor / Zenit#Editor2026** (cambiá las contraseñas después de entrar).
+- Editor y admin pueden jugar, pero **no rankean** y su perfil es privado.
+- Para darle un rol a otra cuenta: `UPDATE usuario SET rol = 'editor' WHERE nombre_usuario = 'juan';`
+- Si alguien sin el rol pega la URL de `/editor` o `/admin`, vuelve al inicio (o al login si no inició sesión).
+
+## Ranking mensual (temporadas)
+
+El ranking suma los puntos de las partidas **del mes actual**: el 1.º de cada mes todos arrancan de cero. No se borra nada (los meses anteriores se pueden ver con el selector de temporada). El nivel (habilidad) sí se calcula con toda la historia del jugador.
 
 ## Seguridad
 
@@ -97,6 +108,10 @@ Cada `git push` a `main` sube la web a InfinityFree por FTP (`.github/workflows/
 ### Entrega 3 (baneos y bloqueo del login)
 
 `app/sql/entrega3.sql` agrega columnas a `usuario` (baneo y bloqueo por intentos fallidos). No borra nada y se puede importar más de una vez. Importalo **después** de `entrega2.sql`.
+
+### Entrega 4 (rol editor, métricas del admin, ranking mensual)
+
+`app/sql/entrega4.sql` agrega el rol `editor` (y su cuenta), la baja de categorías, la fecha de creación de las preguntas y un índice para el ranking del mes. No borra nada y se puede importar más de una vez. Importalo **después** de `entrega2.sql` y `entrega3.sql`.
 
 ### Sumar preguntas sin borrar cuentas
 
