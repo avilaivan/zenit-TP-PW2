@@ -167,7 +167,6 @@
         } catch (e) {
             return sincronizar(e);
         }
-        sonar('jugar');
 
         const tira = $('ruleta-tira');
         tira.style.transition = 'none';
@@ -186,7 +185,6 @@
         tira.style.transform = `translateX(${-destino}px)`;
 
         await esperar(DURACION_RULETA + 150);
-        sonar(json.resultado.especial === 'z' ? 'categoria-z' : 'ruleta-fin');
         item.classList.add('item-ganador');
         anunciarResultado(json.resultado);
 
@@ -308,13 +306,11 @@
             else if (id === opcionId) b.classList.add('opcion-incorrecta');
             else b.classList.add('opcion-apagada');
         });
-        sonar(json.correcta ? 'correcta' : 'incorrecta');
         if (json.fuera_de_tiempo || opcionId === null) {
             $('pregunta-ronda').textContent = '⏱ ¡Se acabó el tiempo!';
         }
 
         const vidaPerdida = json.resumen_ronda && json.resumen_ronda.vida_perdida;
-        if (vidaPerdida) setTimeout(() => sonar('vida-perdida'), 450);
         estado = json.estado;
         dibujarHud(vidaPerdida);
 
@@ -389,7 +385,6 @@
         $('modal-premio').hidden = true;
         try {
             const json = await api('premio', { eleccion });
-            if (eleccion === 'letra') sonar('letra');
             aplicarEstado(json.estado);
         } catch (e) {
             sincronizar(e);
@@ -470,7 +465,6 @@
         fin.classList.toggle('fin-victoria', gano);
         fin.classList.toggle('fin-derrota', !gano);
 
-        sonar(gano ? 'victoria' : 'derrota');
         $('fin-sobretitulo').textContent = gano ? 'Llegaste a tu zenit' : 'Fin de la partida';
         $('fin-titulo').textContent = gano ? '¡ZENIT!' : (estado.abandono_por_tiempo ? 'Tiempo agotado' : 'Sin vidas');
         $('fin-letras').innerHTML = $('hud-letras').innerHTML;
@@ -483,11 +477,6 @@
     // ════════════════════════════════════════════════
     //  Utilidades y eventos
     // ════════════════════════════════════════════════
-
-    /** Sonido (si el jugador no lo silenció con el botón de arriba). */
-    function sonar(nombre) {
-        if (window.ZenitSonido) window.ZenitSonido.play(nombre);
-    }
 
     function esperar(ms) {
         return new Promise((r) => setTimeout(r, ms));

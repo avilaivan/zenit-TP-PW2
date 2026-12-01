@@ -1577,21 +1577,8 @@ a.mi-puesto:hover { text-decoration: none; color: var(--verde); }
 .icono-region svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; }
 
 /* ════════════════════════════════════════════════════════════
-   Entrega 4: editor, admin (métricas), ranking mensual, lobby, sonido
+   Entrega 4: editor, admin (métricas), ranking mensual, lobby
    ════════════════════════════════════════════════════════════ */
-
-/* Sonido (barra de arriba). El botón empuja todo lo de la derecha. */
-.boton-sonido {
-    display: grid; place-items: center; flex: none;
-    width: 40px; height: 40px; margin-left: auto;
-    border: 1px solid transparent; border-radius: var(--radio-chico);
-    background: none; color: var(--gris); cursor: pointer;
-}
-.boton-sonido:hover { color: var(--blanco); border-color: var(--linea); }
-.boton-sonido svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.boton-sonido .icono-off, .boton-sonido.sonido-apagado .icono-on { display: none; }
-.boton-sonido.sonido-apagado .icono-off { display: block; color: var(--rojo); }
-.boton-sonido + .buscador-top { margin-left: 0; }
 
 /* Lobby: acciones e historial */
 .lobby-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 6px 0 18px; }
