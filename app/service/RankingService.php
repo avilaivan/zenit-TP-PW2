@@ -77,7 +77,7 @@ class RankingService
         ];
     }
 
-    /** Tu puesto en tu país, en tu región y en el mundo (null si todavía no rankeás). */
+    /** Tu puesto en tu país y en tu región (null si todavía no rankeás en el mundo). */
     private function misClasificaciones(array $usuario, string $desde, string $hasta): ?array
     {
         $global = $this->ranking->posicion($usuario, null, $desde, $hasta);
@@ -96,7 +96,6 @@ class RankingService
             'region_nombre' => $region ? PaisService::REGIONES[$region]['nombre'] : null,
             'region_clave' => $region,
             'puesto_region' => $region ? self::numero($this->ranking->posicion($usuario, $this->paises->nombresDeRegion($region), $desde, $hasta)) : null,
-            'puesto_global' => self::numero($global),
             'elo' => number_format($this->ranking->delMes((int) $usuario['id'], $desde, $hasta)['puntos_mes'] ?? 0, 0, ',', '.'),
         ];
     }

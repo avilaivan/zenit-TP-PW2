@@ -33,7 +33,7 @@ class ProponerController
 
     public function show(): void
     {
-        $usuarioId = Session::requerirLogin('Iniciá sesión o creá una cuenta para proponer preguntas.');
+        $usuarioId = Session::usuarioId();
         $form = Session::get('proponer_form') ?? [];
         Session::borrar('proponer_form');
         $this->mostrar($usuarioId, $form);
@@ -41,7 +41,7 @@ class ProponerController
 
     public function enviar(): void
     {
-        $usuarioId = Session::requerirLogin();
+        $usuarioId = Session::usuarioId();
         Session::exigirFormulario('proponer');
 
         $categoriaId = (int) Request::post('categoria_id', 0);

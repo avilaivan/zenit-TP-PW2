@@ -6,7 +6,6 @@ use app\model\CategoriaModel;
 use app\model\PreguntaModel;
 use app\model\ReporteModel;
 use app\model\SugerenciaModel;
-use app\model\UsuarioModel;
 use app\service\Dificultad;
 use app\service\NivelService;
 use app\service\PreguntaValidador;
@@ -19,7 +18,7 @@ use Session;
 
 /**
  * Panel del EDITOR (rol "editor"): todo lo que tiene que ver con las preguntas.
- * Un jugador, un admin o un visitante que pega estas URLs vuelve al inicio (RBAC).
+ * Solo entra el rol editor: lo controla helper/Acceso.php desde index.php (RBAC), no este archivo.
  *
  *  Preguntas (ABM, paginado de a 25)
  *  GET  /editor/preguntas?categoria=&estado=&q=&orden=&p=  → listado paginado con jugadas, % de acierto y dificultad
@@ -51,7 +50,6 @@ class EditorController
 
     public function __construct(
         private MustacheRender $render,
-        private UsuarioModel $usuarios,
         private CategoriaModel $categorias,
         private PreguntaModel $preguntas,
         private ReporteModel $reportes,
@@ -62,7 +60,6 @@ class EditorController
     /** /editor → la lista de preguntas. */
     public function show(): void
     {
-        $this->editor();
         Redirect::to('editor/preguntas');
     }
 
@@ -72,7 +69,6 @@ class EditorController
 
     public function reportes(): void
     {
-        $this->editor();
         $estado = in_array(Request::get('estado'), ReporteModel::ESTADOS, true) ? Request::get('estado') : 'pendiente';
         $preguntas = $this->reportes->preguntasReportadas($estado);
 
@@ -106,7 +102,6 @@ class EditorController
      */
     public function resolverReporte(): void
     {
-        $this->editor();
         Session::exigirFormulario('editor/reportes');
         $preguntaId = (int) Request::post('pregunta_id', 0);
         $accion = (string) Request::post('accion', '');
@@ -129,7 +124,6 @@ class EditorController
 
     public function preguntas(): void
     {
-        $this->editor();
         $filtros = [
             'categoria' => (int) Request::get('categoria', 0),
             'estado' => in_array(Request::get('estado'), ['activas', 'inactivas'], true) ? Request::get('estado') : 'todas',
@@ -161,7 +155,6 @@ class EditorController
 
     public function editar(): void
     {
-        $this->editor();
         $pregunta = $this->preguntas->buscarConOpciones((int) Request::get('id', 0));
         if ($pregunta === null) {
             Session::flash('error', 'Esa pregunta no existe.');
@@ -192,7 +185,6 @@ class EditorController
 
     public function guardar(): void
     {
-        $this->editor();
         Session::exigirFormulario('editor/preguntas');
         $id = (int) Request::post('id', 0);
         $pregunta = $this->preguntas->buscarConOpciones($id);
@@ -230,7 +222,6 @@ class EditorController
 
     public function activar(): void
     {
-        $this->editor();
         Session::exigirFormulario('editor/preguntas');
         $id = (int) Request::post('id', 0);
         $activa = Request::post('activa') === '1';
@@ -247,7 +238,6 @@ class EditorController
 
     public function nueva(): void
     {
-        $this->editor();
         $form = Session::get('editor_nueva') ?? [];
         Session::borrar('editor_nueva');
         $textos = $form['opciones'] ?? array_fill(0, ReglasJuego::OPCIONES_POR_PREGUNTA, '');
@@ -269,7 +259,6 @@ class EditorController
 
     public function crear(): void
     {
-        $this->editor();
         Session::exigirFormulario('editor/nueva');
         $categoriaId = (int) Request::post('categoria_id', 0);
         $enunciado = PreguntaValidador::limpiar(Request::texto('enunciado'));
@@ -305,7 +294,6 @@ class EditorController
 
     public function categorias(): void
     {
-        $this->editor();
         $editar = (int) Request::get('editar', 0);
         $lista = array_map(fn($c) => [
             'activa' => (int) $c['activa'] === 1,
@@ -323,7 +311,6 @@ class EditorController
     /** Alta (id = 0) o modificación de una categoría. */
     public function guardarCategoria(): void
     {
-        $this->editor();
         Session::exigirFormulario('editor/categorias');
         $id = (int) Request::post('id', 0);
         $nombre = PreguntaValidador::limpiar(Request::texto('nombre'));
@@ -360,7 +347,6 @@ class EditorController
     /** Baja / alta de una categoría. Siempre tienen que quedar al menos 3 jugables (la ronda de letra usa 3). */
     public function estadoCategoria(): void
     {
-        $this->editor();
         Session::exigirFormulario('editor/categorias');
         $id = (int) Request::post('id', 0);
         $activa = Request::post('activa') === '1';
@@ -384,7 +370,6 @@ class EditorController
 
     public function propuestas(): void
     {
-        $this->editor();
         $estado = in_array(Request::get('estado'), SugerenciaModel::ESTADOS, true) ? Request::get('estado') : 'pendiente';
         $categoria = (int) Request::get('categoria', 0);
         $cuenta = $this->sugerencias->contarPorCategoria($estado);
@@ -414,7 +399,6 @@ class EditorController
 
     public function revisar(): void
     {
-        $this->editor();
         $s = $this->propuestaPendiente((int) Request::get('id', 0));
         $textos = [$s['correcta'], $s['incorrecta_1'], $s['incorrecta_2'], $s['incorrecta_3'], $s['incorrecta_4'], $s['incorrecta_5']];
         $opciones = array_map(fn($i, $t) => ['clave' => $i, 'texto' => $t, 'correcta' => $i === 0], array_keys($textos), $textos);
@@ -435,7 +419,6 @@ class EditorController
 
     public function aprobar(): void
     {
-        $this->editor();
         Session::exigirFormulario('editor/propuestas');
         $s = $this->propuestaPendiente((int) Request::post('id', 0));
 
@@ -471,7 +454,6 @@ class EditorController
 
     public function rechazar(): void
     {
-        $this->editor();
         Session::exigirFormulario('editor/propuestas');
         $s = $this->propuestaPendiente((int) Request::post('id', 0));
         $this->sugerencias->marcar((int) $s['id'], 'rechazada');
@@ -482,20 +464,6 @@ class EditorController
     // ════════════════════════════════════════════════
     //  Auxiliares
     // ════════════════════════════════════════════════
-
-    /**
-     * Exige sesión con rol EDITOR. Un jugador o un visitante que pega la URL
-     * (/editor/...) vuelve al inicio sin ver nada (RBAC, punto 4.8 de la grilla).
-     */
-    private function editor(): array
-    {
-        $usuario = $this->usuarios->buscarPorId(Session::requerirLogin());
-        if ($usuario === null || $usuario['rol'] !== 'editor') {
-            Session::flash('error', 'Esa sección es solo para editores.');
-            Redirect::to('');
-        }
-        return $usuario;
-    }
 
     private function vista(string $vista, string $pestania, array $datos): void
     {

@@ -11,17 +11,20 @@
         {{^codigo_enviado}}
         <p class="texto-secundario">Para confirmar te mandamos un código a <b>{{email}}</b>.</p>
         <form method="post" action="{{base}}/perfil/solicitarEliminacion">
+            <input type="hidden" name="csrf" value="{{csrf}}">
             <button type="submit" class="btn btn-peligro">Enviarme el código</button>
         </form>
         {{/codigo_enviado}}
 
         {{#codigo_enviado}}
         <form method="post" action="{{base}}/perfil/confirmarEliminacion" class="formulario">
+            <input type="hidden" name="csrf" value="{{csrf}}">
             <p class="texto-secundario">Ingresá el código que te llegó a <b>{{email}}</b>.</p>
             {{> partials/input-codigo}}
             <button type="submit" class="btn btn-peligro">Eliminar mi cuenta</button>
         </form>
         <form method="post" action="{{base}}/perfil/solicitarEliminacion">
+            <input type="hidden" name="csrf" value="{{csrf}}">
             <button type="submit" class="btn btn-secundario btn-chico btn-espaciado">Reenviar código</button>
         </form>
         {{/codigo_enviado}}

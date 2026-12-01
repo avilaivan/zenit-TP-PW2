@@ -89,13 +89,6 @@ class PreguntaModel
         return (int) $this->db->queryOne("SELECT COUNT(*) AS n FROM pregunta p $where", $parametros)['n'];
     }
 
-    /** ['activas' => n, 'inactivas' => n] */
-    public function contarPorEstado(): array
-    {
-        $fila = $this->db->queryOne('SELECT SUM(activa = 1) AS activas, SUM(activa = 0) AS inactivas FROM pregunta');
-        return array_map('intval', $fila ?? []);
-    }
-
     public function existeEnunciado(string $enunciado, int $excepto = 0): bool
     {
         return $this->db->queryOne(

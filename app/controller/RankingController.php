@@ -2,11 +2,9 @@
 
 namespace app\controller;
 
-use app\model\UsuarioModel;
 use app\service\RankingService;
 use MustacheRender;
 use Request;
-use Session;
 
 /**
  * Ranking por puntos. Se puede ver sin cuenta.
@@ -21,14 +19,13 @@ class RankingController
     public function __construct(
         private MustacheRender $render,
         private RankingService $ranking,
-        private UsuarioModel $usuarios
+        private ?array $logueado    // la cuenta logueada, ya validada en index.php (null = visitante)
     ) {
     }
 
     public function show(): void
     {
-        $id = Session::usuarioId();
-        $usuario = $id !== null ? $this->usuarios->buscarPorId($id) : null;
+        $usuario = $this->logueado;
         $pais = trim((string) Request::get('pais', ''));
         $region = trim((string) Request::get('region', ''));
 

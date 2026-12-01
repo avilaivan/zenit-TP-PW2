@@ -219,7 +219,11 @@ class JuegoService
     /** Termina la partida en curso (cuenta como derrota) y limpia la sesión. */
     public function abandonar(int $usuarioId): void
     {
-        $estado = $this->cargar($usuarioId);
+        try {
+            $estado = $this->cargar($usuarioId);
+        } catch (DomainException) {
+            $estado = null; // ya la había cerrado otra pestaña/dispositivo: no hay nada que abandonar
+        }
         if ($estado && $estado['fase'] !== self::FASE_FIN) {
             $this->finalizar($estado, 'derrota');
         }

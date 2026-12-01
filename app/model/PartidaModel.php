@@ -71,13 +71,4 @@ class PartidaModel
         );
     }
 
-    /** Para el Panel: ['terminadas' => n, 'victorias' => n]. */
-    public function totales(): array
-    {
-        $fila = $this->db->queryOne(
-            "SELECT COUNT(*) AS terminadas, COALESCE(SUM(resultado = 'victoria'), 0) AS victorias
-             FROM partida WHERE resultado <> 'en_curso'"
-        );
-        return array_map('intval', $fila);
-    }
 }

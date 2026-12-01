@@ -5,18 +5,16 @@ PHP + MySQL con MVC propio (sin frameworks) y vistas Mustache. Responsive: la mi
 
 ## Alcance
 
-| Incluido | En mantenimiento (más adelante) |
-|---|---|
-| Registro (nombre completo, usuario, email, contraseña, año, sexo, país/ciudad con mapa) + **código de 6 dígitos al mail** | ZENIT+ |
-| Login con usuario o email · **¿Olvidaste tu contraseña?** (código al mail → contraseña nueva) | Juego online entre jugadores |
-| Perfil estilo Steam: foto, ubicación con mapa, nivel **1 → Z**, elo, % por categoría, QR | Trampitas |
-| Menú ⋮: editar perfil, contraseña con código al mail, cerrar sesión, eliminar cuenta con código al mail | |
-| Juego **individual (offline)**: ruleta, vidas, letras Z·E·N·I·T, categoría Z | |
-| **Ranking** por elo: global (todos los países) o de un país, con podio y tu puesto | |
-| **Crear pregunta**: los jugadores proponen preguntas (categoría + 6 respuestas) | |
-| **Panel de administración** (solo rol admin): reportes, propuestas, preguntas (editar / desactivar), actividad, usuarios y roles, **banear / desbanear / eliminar cuentas** | |
-| **Buscar jugadores** por nombre de usuario (lupa arriba) para ver su perfil y estadísticas | |
-| 8 categorías × 40 preguntas = **320** (6 opciones, por tiempo) | |
+- Registro (nombre completo, usuario, email, contraseña, año, sexo, país/ciudad con mapa) + **código de 6 dígitos al mail**
+- Login con usuario o email · **¿Olvidaste tu contraseña?** (código al mail → contraseña nueva)
+- Perfil estilo Steam: foto, ubicación con mapa, nivel **1 → Z**, elo, % por categoría, QR
+- Menú ⋮: editar perfil, contraseña con código al mail, cerrar sesión, eliminar cuenta con código al mail
+- Juego **individual**: ruleta, vidas, letras Z·E·N·I·T, categoría Z
+- **Ranking** mensual por elo: global, por región o por país, con tu puesto
+- **Crear pregunta**: los jugadores proponen preguntas (categoría + 6 respuestas)
+- **Panel Editor** y **Panel Admin** (ver Roles)
+- **Buscar jugadores** por nombre de usuario (lupa arriba) para ver su perfil y estadísticas
+- 8 categorías × 40 preguntas = **320** (6 opciones, por tiempo)
 
 ## Roles
 
@@ -30,6 +28,7 @@ PHP + MySQL con MVC propio (sin frameworks) y vistas Mustache. Responsive: la mi
 - Editor y admin pueden jugar, pero **no rankean** y su perfil es privado.
 - Para darle un rol a otra cuenta: `UPDATE usuario SET rol = 'editor' WHERE nombre_usuario = 'juan';`
 - Si alguien sin el rol pega la URL de `/editor` o `/admin`, vuelve al inicio (o al login si no inició sesión).
+- **Dónde se controla:** en un solo lugar. `index.php` valida al usuario una vez (`Configuration::usuarioLogueado()`) y le pasa la cuenta a `helper/Acceso.php`, que tiene la tabla de qué secciones piden sesión y cuáles piden un rol. Los controllers no validan nada de esto.
 
 ## Ranking mensual (temporadas)
 
@@ -40,8 +39,8 @@ El ranking suma los puntos de las partidas **del mes actual**: el 1.º de cada m
 - Toda la partida vive en el servidor (sesión): el navegador nunca recibe la respuesta correcta antes de responder, y los puntos los suma solo el servidor. El reloj de 20 s también lo controla el servidor.
 - Consultas preparadas (PDO) en todo el código; los ORDER BY usan listas cerradas.
 - Mustache escapa todo lo que se muestra (sin `{{{ }}}`); el juego usa `textContent`.
-- Formularios del Panel y de "Crear pregunta" con token CSRF; acciones solo por POST; la API del juego solo acepta JSON.
-- Cookie de sesión `HttpOnly`, `SameSite=Lax` y `Secure` con HTTPS; modo estricto de sesiones; la sesión se cierra sola si la cuenta se borra, la banean o cambia la contraseña.
+- Formularios del Editor, de "Crear pregunta" y del perfil (nombre, contraseña, eliminar cuenta) con token CSRF; acciones solo por POST; la API del juego solo acepta JSON.
+- Cookie de sesión `HttpOnly`, `SameSite=Lax` y `Secure` con HTTPS; modo estricto de sesiones; la sesión se cierra sola si la cuenta se borra o cambia la contraseña.
 - Login: 5 contraseñas mal seguidas → la cuenta queda bloqueada 10 minutos.
 - Cabeceras `X-Frame-Options`, `X-Content-Type-Options` y `Referrer-Policy`; en producción no se muestran errores de PHP.
 - Fotos: se revisa el contenido real, se re-guardan como JPG con nombre aleatorio y la carpeta no ejecuta scripts.
@@ -101,23 +100,9 @@ Cada `git push` a `main` sube la web a InfinityFree por FTP (`.github/workflows/
 2. En InfinityFree creá una base MySQL, entrá con su phpMyAdmin y importá `app/sql/zenit.sql`.
 3. Con el File Manager creá `htdocs/config/config.ini` (copiá `config.example.ini`) con los datos de esa base. Ese archivo nunca se sube desde GitHub.
 
-### Pasar una base existente a la entrega 2
+### Datos de prueba
 
-`app/sql/entrega2.sql` crea las tablas nuevas (`respuesta`, `pregunta_sugerida`), deja los roles en jugador/admin y suma el código "recuperar". **Borra todas las cuentas** (y sus partidas, estadísticas y reportes) y deja solo la cuenta **admin**. Las preguntas no se tocan. Importalo una vez en XAMPP y una vez en InfinityFree.
-
-### Entrega 3 (baneos y bloqueo del login)
-
-`app/sql/entrega3.sql` agrega columnas a `usuario` (baneo y bloqueo por intentos fallidos). No borra nada y se puede importar más de una vez. Importalo **después** de `entrega2.sql`.
-
-### Entrega 4 (rol editor, métricas del admin, ranking mensual)
-
-`app/sql/entrega4.sql` agrega el rol `editor` (y su cuenta), la baja de categorías, la fecha de creación de las preguntas y un índice para el ranking del mes. No borra nada y se puede importar más de una vez. Importalo **después** de `entrega2.sql` y `entrega3.sql`.
-
-### Sumar preguntas sin borrar cuentas
-
-`app/sql/preguntas_extra.sql` agrega solo las preguntas nuevas a una base que ya funciona (XAMPP o InfinityFree): phpMyAdmin → entrá a la base → **Importar**. No borra cuentas ni partidas, y si se importa dos veces no duplica nada. `zenit.sql` ya las trae para una instalación desde cero.
-
-`app/sql/historial_preguntas.sql` crea la tabla `pregunta_vista`: guarda qué preguntas vio cada jugador para que no se le repitan hasta haber visto todas las de esa categoría. Importala **antes** de subir el código que la usa.
+`app/sql/zenit.sql` crea la base completa desde cero (tablas, 320 preguntas y las cuentas admin y editor). `app/sql/usuarios_prueba.sql` agrega jugadores con partidas para ver el ranking y las métricas del admin.
 
 ## Estructura
 
@@ -131,10 +116,10 @@ app/
   service/             Reglas de negocio (juego, niveles, verificación…)
   view/                Plantillas Mustache (layout + páginas)
   sql/zenit.sql        Base de datos completa
-helper/                Router, Request, Session, Url, MyDatabase, mailers…
+helper/                Router, Acceso (permisos), Request, Session, Url, MyDatabase, mailers…
 public/                CSS, JS y fotos subidas
 media/                 Logo, favicon, fondos y emojis de categorías (editable)
-herramientas/          probar_mail.php (prueba del SMTP por consola)
+herramientas/          probar_mail.php y reiniciar_base.php (por consola)
 config/                config.ini (no se sube a Git)
 vendor/mustache        Motor de plantillas
 ```

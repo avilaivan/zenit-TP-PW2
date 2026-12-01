@@ -2,12 +2,10 @@
 
 namespace app\controller;
 
-use app\model\UsuarioModel;
 use app\service\JuegoService;
 use app\service\PerfilService;
 use app\service\RankingService;
 use MustacheRender;
-use Session;
 
 /**
  * Lobby: un único botón grande de JUGAR sobre el fondo de categorías.
@@ -18,18 +16,17 @@ class HomeController
 {
     public function __construct(
         private MustacheRender $render,
-        private UsuarioModel $usuarios,
         private PerfilService $perfiles,
         private JuegoService $juego,
-        private RankingService $ranking
+        private RankingService $ranking,
+        private ?array $logueado    // la cuenta logueada, ya validada en index.php (null = visitante)
     ) {
     }
 
     public function show(): void
     {
-        $usuarioId = Session::usuarioId();
-        $usuario = $usuarioId !== null ? $this->usuarios->buscarPorId($usuarioId) : null;
-        $estado = $usuario ? $this->juego->estado($usuarioId) : null;
+        $usuario = $this->logueado;
+        $estado = $usuario ? $this->juego->estado((int) $usuario['id']) : null;
 
         $this->render->renderiza('home', [
             'nav_jugar' => true,

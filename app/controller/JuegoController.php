@@ -41,7 +41,7 @@ class JuegoController
 
     public function show(): void
     {
-        $usuarioId = Session::requerirLogin('Iniciá sesión o creá una cuenta para jugar.');
+        $usuarioId = Session::usuarioId(); // la sesión ya la validó index.php (helper/Acceso.php)
         // La página del juego nunca se guarda en caché: "Atrás" vuelve a pedirla al servidor.
         header('Cache-Control: no-store, no-cache, must-revalidate');
         // Partida ya terminada (volver atrás, F5 en la pantalla final, URL vieja): se rechaza y
@@ -72,7 +72,6 @@ class JuegoController
                 'vidas' => ReglasJuego::VIDAS_INICIALES,
                 'preguntas' => ReglasJuego::PREGUNTAS_POR_RONDA,
                 'minimo' => ReglasJuego::MINIMO_ACIERTOS,
-                'rondas_letra' => ReglasJuego::RONDAS_PARA_LETRA,
                 'segundos' => ReglasJuego::SEGUNDOS_POR_PREGUNTA,
             ],
         ]);
@@ -130,8 +129,8 @@ class JuegoController
     }
 
     /**
-     * Envoltorio común de la API: exige POST y sesión, y transforma
-     * las excepciones en respuestas JSON con el código HTTP adecuado.
+     * Envoltorio común de la API: exige POST con JSON y transforma las excepciones
+     * en respuestas JSON con el código HTTP adecuado. (La sesión ya la validó index.php.)
      */
     private function api(callable $accion): void
     {
@@ -142,13 +141,8 @@ class JuegoController
         if (!str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
             Json::error('Petición inválida.', 400);
         }
-        $usuarioId = Session::usuarioId();
-        if ($usuarioId === null) {
-            Json::error('Tu sesión expiró. Volvé a iniciar sesión.', 401);
-        }
-
         try {
-            Json::responder(['ok' => true] + $accion($usuarioId));
+            Json::responder(['ok' => true] + $accion(Session::usuarioId()));
         } catch (DomainException $e) {
             Json::error($e->getMessage(), 409);
         } catch (Throwable $e) {

@@ -25,6 +25,7 @@
         <h2 class="subtitulo">Datos</h2>
         {{#form}}
         <form method="post" action="{{base}}/perfil/guardar" class="formulario">
+            <input type="hidden" name="csrf" value="{{csrf}}">
             <label class="campo">
                 <span>Nombre completo</span>
                 <input type="text" name="nombre_completo" value="{{nombre_completo}}" minlength="3" maxlength="150" autocomplete="name" required>
@@ -43,6 +44,7 @@
 
         {{^password_pendiente}}
         <form method="post" action="{{base}}/perfil/password" class="formulario">
+            <input type="hidden" name="csrf" value="{{csrf}}">
             <label class="campo"><span>Contraseña actual</span>
                 <input type="password" name="password_actual" autocomplete="current-password" required></label>
             <div class="fila-2">
@@ -58,11 +60,13 @@
 
         {{#password_pendiente}}
         <form method="post" action="{{base}}/perfil/confirmarPassword" class="formulario">
+            <input type="hidden" name="csrf" value="{{csrf}}">
             <p class="texto-secundario">Ingresá el código de 6 dígitos que te llegó al mail.</p>
             {{> partials/input-codigo}}
             <button type="submit" class="btn btn-primario">Confirmar cambio</button>
         </form>
         <form method="post" action="{{base}}/perfil/cancelarPassword">
+            <input type="hidden" name="csrf" value="{{csrf}}">
             <button type="submit" class="btn btn-secundario btn-chico btn-espaciado">Cancelar</button>
         </form>
         {{/password_pendiente}}

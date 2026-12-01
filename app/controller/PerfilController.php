@@ -43,7 +43,8 @@ class PerfilController
         private FotoPerfilService $fotos,
         private VerificacionService $verificacion,
         private CorreoService $correo,
-        private RankingService $ranking
+        private RankingService $ranking,
+        private ?array $logueado    // la cuenta logueada, ya validada en index.php (null = visitante)
     ) {
     }
 
@@ -53,7 +54,7 @@ class PerfilController
 
     public function show(): void
     {
-        $usuario = $this->usuarioLogueado();
+        $usuario = $this->logueado;
         $this->render->renderiza('perfil', [
             'nav_perfil' => true,
             'es_propio' => true,
@@ -78,13 +79,11 @@ class PerfilController
         if ($usuario !== null && (int) $usuario['id'] === Session::usuarioId()) {
             Redirect::to('perfil');
         }
-        // El staff (editor y admin) tiene perfil privado; los baneados y sin verificar tampoco se muestran
+        // El staff (editor y admin) tiene perfil privado y las cuentas sin verificar tampoco se muestran
         // (alguien del staff sí puede verlos).
-        $visitante = Session::usuarioId() !== null ? $this->usuarios->buscarPorId(Session::usuarioId()) : null;
-        $soyAdmin = $visitante !== null && in_array($visitante['rol'], ['editor', 'admin'], true);
-        $oculto = $usuario === null || !(int) $usuario['activo'] || (int) ($usuario['baneado'] ?? 0) === 1
-            || $usuario['rol'] !== 'jugador';
-        if ($usuario === null || ($oculto && !$soyAdmin)) {
+        $soyStaff = $this->logueado !== null && $this->logueado['rol'] !== 'jugador';
+        $oculto = $usuario === null || !(int) $usuario['activo'] || $usuario['rol'] !== 'jugador';
+        if ($usuario === null || ($oculto && !$soyStaff)) {
             Session::flash('error', 'Ese jugador no existe.');
             Redirect::to('jugadores');
         }
@@ -101,7 +100,7 @@ class PerfilController
 
     public function editar(): void
     {
-        $usuario = $this->usuarioLogueado();
+        $usuario = $this->logueado;
         $this->render->renderiza('editarPerfil', [
             'nav_perfil' => true,
             'yo_perfil' => $this->perfiles->resumen($usuario),
@@ -116,10 +115,8 @@ class PerfilController
 
     public function guardar(): void
     {
-        if (!Request::esPost()) {
-            Redirect::to('perfil/editar');
-        }
-        $usuario = $this->usuarioLogueado();
+        Session::exigirFormulario('perfil/editar'); // POST + token CSRF
+        $usuario = $this->logueado;
         // Solo el nombre completo: usuario y email no se pueden cambiar.
         $nombre = preg_replace('/\s+/u', ' ', Request::texto('nombre_completo'));
         $error = ValidadorRegistro::validarNombreCompleto($nombre);
@@ -136,11 +133,8 @@ class PerfilController
     /** Recibe la foto ya recortada por el editor (fetch) y responde JSON. */
     public function foto(): void
     {
-        $id = Session::usuarioId();
-        if ($id === null) {
-            Json::error('Tu sesión expiró.', 401);
-        }
-        $usuario = $this->usuarios->buscarPorId($id);
+        $usuario = $this->logueado;
+        $id = (int) $usuario['id'];
 
         try {
             $ruta = $this->fotos->guardar(Request::archivo('foto_perfil'));
@@ -158,10 +152,8 @@ class PerfilController
 
     public function password(): void
     {
-        if (!Request::esPost()) {
-            Redirect::to('perfil/editar#password');
-        }
-        $usuario = $this->usuarioLogueado();
+        Session::exigirFormulario('perfil/editar#password'); // POST + token CSRF
+        $usuario = $this->logueado;
         $nueva = (string) Request::post('password_nueva', '');
 
         if (!password_verify((string) Request::post('password_actual', ''), $usuario['password'])) {
@@ -180,10 +172,8 @@ class PerfilController
 
     public function confirmarPassword(): void
     {
-        if (!Request::esPost()) {
-            Redirect::to('perfil/editar#password');
-        }
-        $usuario = $this->usuarioLogueado();
+        Session::exigirFormulario('perfil/editar#password'); // POST + token CSRF
+        $usuario = $this->logueado;
         $hash = Session::get('password_pendiente');
         $codigo = preg_replace('/\D/', '', Request::texto('codigo'));
         $resultado = $hash ? $this->verificacion->verificar($usuario, $codigo, VerificacionService::PASSWORD)
@@ -203,10 +193,7 @@ class PerfilController
 
     public function cancelarPassword(): void
     {
-        if (!Request::esPost()) {
-            Redirect::to('perfil/editar#password');
-        }
-        $this->usuarioLogueado();
+        Session::exigirFormulario('perfil/editar#password'); // POST + token CSRF
         Session::borrar('password_pendiente');
         Redirect::to('perfil/editar#password');
     }
@@ -217,7 +204,7 @@ class PerfilController
 
     public function eliminar(): void
     {
-        $usuario = $this->usuarioLogueado();
+        $usuario = $this->logueado;
         $this->render->renderiza('eliminarCuenta', [
             'nav_perfil' => true,
             'codigo_enviado' => Session::get('eliminar_pendiente') === true,
@@ -227,10 +214,8 @@ class PerfilController
 
     public function solicitarEliminacion(): void
     {
-        if (!Request::esPost()) {
-            Redirect::to('perfil/eliminar');
-        }
-        $usuario = $this->usuarioLogueado();
+        Session::exigirFormulario('perfil/eliminar'); // POST + token CSRF
+        $usuario = $this->logueado;
         if ($this->verificacion->enviar($usuario, VerificacionService::ELIMINAR)) {
             Session::set('eliminar_pendiente', true);
             Session::flash('ok', 'Te mandamos el código a tu mail.');
@@ -242,10 +227,8 @@ class PerfilController
 
     public function confirmarEliminacion(): void
     {
-        if (!Request::esPost()) {
-            Redirect::to('perfil/eliminar');
-        }
-        $usuario = $this->usuarioLogueado();
+        Session::exigirFormulario('perfil/eliminar'); // POST + token CSRF
+        $usuario = $this->logueado;
         $codigo = preg_replace('/\D/', '', Request::texto('codigo'));
         $resultado = $this->verificacion->verificar($usuario, $codigo, VerificacionService::ELIMINAR);
 
@@ -262,17 +245,5 @@ class PerfilController
         session_start(); // sesión nueva y vacía, solo para el mensaje
         Session::flash('info', 'Tu cuenta ha sido eliminada. ¡Gracias por jugar!');
         Redirect::to('');
-    }
-
-    // ── Auxiliar ──────────────────────────────────────
-
-    private function usuarioLogueado(): array
-    {
-        $usuario = $this->usuarios->buscarPorId(Session::requerirLogin());
-        if ($usuario === null) { // la cuenta ya no existe
-            Session::cerrar();
-            Redirect::to('login');
-        }
-        return $usuario;
     }
 }

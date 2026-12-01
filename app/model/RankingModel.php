@@ -12,7 +12,7 @@ use MyDatabase;
  * arranca en 0 para todos y los meses anteriores quedan como historial de temporadas.
  * Así el ranking se mueve de verdad (punto 2.4 de la grilla) y no ganan siempre los mismos.
  *
- * Entran solo jugadores (rol 'jugador') verificados, sin baneo y que jugaron en ese mes.
+ * Entran solo jugadores (rol 'jugador') verificados y que jugaron en ese mes.
  * Desempate: más respuestas correctas en el mes y, si siguen iguales, el que se registró primero.
  *
  * $paises: null = global; ["Argentina"] = un país; los países de una región = esa región.
@@ -58,7 +58,7 @@ class RankingModel
     /** Posición del jugador en ese ranking (null si no entra: no jugó ese mes o no es jugador). */
     public function posicion(array $usuario, ?array $paises, string $desde, string $hasta): ?int
     {
-        if ((int) $usuario['activo'] !== 1 || $usuario['rol'] !== 'jugador' || (int) ($usuario['baneado'] ?? 0) === 1) {
+        if ((int) $usuario['activo'] !== 1 || $usuario['rol'] !== 'jugador') {
             return null;
         }
         if ($paises !== null && !in_array($usuario['pais'], $paises, true)) {
@@ -88,7 +88,7 @@ class RankingModel
                 JOIN (SELECT usuario_id, SUM(puntos) AS puntos_mes, SUM(correctas) AS correctas_mes
                       FROM partida WHERE creada >= ? AND creada < ?
                       GROUP BY usuario_id) m ON m.usuario_id = u.id
-                WHERE u.activo = 1 AND u.rol = 'jugador' AND u.baneado = 0";
+                WHERE u.activo = 1 AND u.rol = 'jugador'";
         $parametros = [$desde, $hasta];
         if ($paises !== null) {
             if ($paises === []) {

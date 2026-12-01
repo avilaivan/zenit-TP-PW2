@@ -39,9 +39,6 @@ class RegistroController
 
     public function show(): void
     {
-        if (Session::estaLogueado()) {
-            Redirect::to('');
-        }
         // "form" no puede ir vacío: en Mustache un array vacío oculta la sección.
         $this->render->renderiza('registro', ['pantalla_auth' => true, 'form' => ['nuevo' => true]]);
     }

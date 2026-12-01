@@ -12,7 +12,6 @@ class Session
         session_regenerate_id(true);
         $_SESSION['usuario_id'] = (int) $usuario['id'];
         $_SESSION['usuario_huella'] = self::huella($usuario);
-        unset($_SESSION['suspension']);
     }
 
     /**
@@ -24,20 +23,6 @@ class Session
         return hash('sha256', $usuario['id'] . '|' . $usuario['password'] . '|' . ($usuario['creado'] ?? ''));
     }
 
-    /**
-     * Cuenta baneada: se cierra la sesión y se recuerda el motivo para la pantalla /suspendida.
-     */
-    public static function suspender(array $usuario): void
-    {
-        unset($_SESSION['usuario_id'], $_SESSION['usuario_huella'], $_SESSION['zenit_partida']);
-        session_regenerate_id(true);
-        $_SESSION['suspension'] = [
-            'usuario' => $usuario['nombre_usuario'],
-            'motivo' => $usuario['baneo_motivo'] ?? null,
-            'fecha' => !empty($usuario['baneado_el']) ? date('d/m/Y', strtotime($usuario['baneado_el'])) : null,
-        ];
-    }
-
     /** Después de cambiar la contraseña: esta sesión sigue, las demás quedan cerradas. */
     public static function actualizarHuella(array $usuario): void
     {
@@ -45,19 +30,21 @@ class Session
     }
 
     /**
-     * Cierra la sesión si la cuenta ya no existe, no está activa, o cambió (huella distinta).
+     * ¿La sesión sigue siendo válida? Si la cuenta ya no existe, no está activa
+     * o cambió (huella distinta), se cierra la sesión y devuelve false.
      * @param array|null $usuario la cuenta de usuario_id (o null si no existe)
      */
-    public static function validar(?array $usuario): void
+    public static function validar(?array $usuario): bool
     {
         if (self::usuarioId() === null) {
-            return;
+            return false;
         }
-        $valida = $usuario !== null && (int) $usuario['activo'] === 1 && (int) ($usuario['baneado'] ?? 0) === 0
+        $valida = $usuario !== null && (int) $usuario['activo'] === 1
             && hash_equals((string) ($_SESSION['usuario_huella'] ?? ''), self::huella($usuario));
         if (!$valida) {
             unset($_SESSION['usuario_id'], $_SESSION['usuario_huella'], $_SESSION['zenit_partida']);
         }
+        return $valida;
     }
 
     public static function usuarioId(): ?int
@@ -65,30 +52,18 @@ class Session
         return isset($_SESSION['usuario_id']) ? (int) $_SESSION['usuario_id'] : null;
     }
 
-    public static function estaLogueado(): bool
-    {
-        return self::usuarioId() !== null;
-    }
-
     /**
-     * Corta la ejecución y manda al login si no hay sesión.
+     * Manda al login (lo usa Acceso cuando una sección pide sesión).
      * Recuerda la página pedida para volver ahí después de entrar
      * (ej: tocó JUGAR sin cuenta → login → juego).
      */
-    public static function requerirLogin(string $mensaje = 'Iniciá sesión o creá una cuenta para continuar.'): int
+    public static function requerirLogin(): void
     {
-        $id = self::usuarioId();
-        if ($id === null && is_array(self::get('suspension'))) {
-            Redirect::to('suspendida'); // cuenta baneada: no tiene sentido pedirle que inicie sesión
+        if (!Request::esPost()) { // un formulario a medias no se repite después del login
+            self::set('volver', self::rutaActual());
         }
-        if ($id === null) {
-            if (!Request::esPost()) { // un formulario a medias no se repite después del login
-                self::set('volver', self::rutaActual());
-            }
-            self::flash('info', $mensaje);
-            Redirect::to('login');
-        }
-        return $id;
+        self::flash('info', 'Iniciá sesión o creá una cuenta para continuar.');
+        Redirect::to('login');
     }
 
     /** Ruta a la que hay que volver después del login ('' = lobby). Se usa una sola vez. */

@@ -4,17 +4,14 @@ namespace app\controller;
 
 use app\model\MetricasModel;
 use app\model\RespuestaModel;
-use app\model\UsuarioModel;
 use app\service\NivelService;
 use app\service\PaisService;
 use MustacheRender;
-use Redirect;
 use Request;
-use Session;
 
 /**
  * Panel del ADMINISTRADOR (rol "admin"): reportes y estadísticas. Nada más.
- * Un jugador, un editor o un visitante que pega estas URLs vuelve al inicio (RBAC).
+ * Solo entra el rol admin: lo controla helper/Acceso.php desde index.php (RBAC), no este archivo.
  *
  *  GET /admin?periodo=dia|semana|mes|anio|todo   → indicadores, gráficos y tablas del período
  *  GET /admin/actividad?u=                       → últimas preguntas respondidas por los jugadores
@@ -30,7 +27,6 @@ class AdminController
 
     public function __construct(
         private MustacheRender $render,
-        private UsuarioModel $usuarios,
         private MetricasModel $metricas,
         private RespuestaModel $respuestas,
         private PaisService $paises
@@ -39,7 +35,6 @@ class AdminController
 
     public function show(): void
     {
-        $this->admin();
         $periodo = isset(self::PERIODOS[Request::get('periodo')]) ? Request::get('periodo') : 'mes';
         [$desde, $hasta, $descripcion] = self::rangoDe($periodo);
 
@@ -90,7 +85,6 @@ class AdminController
             'sexos' => $sexos,
             'edades' => $edades,
             'hay_usuarios' => $usuarios !== [],
-            'hay_demografia' => $paises !== [],
             'graficos_json' => json_encode($graficos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP),
         ]);
     }
@@ -98,7 +92,6 @@ class AdminController
     /** Últimas preguntas que respondieron los jugadores (opcional: de uno). */
     public function actividad(): void
     {
-        $this->admin();
         $usuario = trim((string) Request::get('u', ''));
         $lista = array_map(fn($r) => $r + [
             'acerto' => (int) $r['correcta'] === 1,
@@ -115,17 +108,6 @@ class AdminController
     }
 
     // ── Auxiliares ────────────────────────────────────
-
-    /** Exige rol ADMIN; cualquier otro vuelve al inicio (RBAC, punto 4.8 de la grilla). */
-    private function admin(): array
-    {
-        $usuario = $this->usuarios->buscarPorId(Session::requerirLogin());
-        if ($usuario === null || $usuario['rol'] !== 'admin') {
-            Session::flash('error', 'Esa sección es solo para administradores.');
-            Redirect::to('');
-        }
-        return $usuario;
-    }
 
     /** [desde, hasta, texto] del período (calendario: hoy, esta semana desde el lunes, este mes, este año). */
     private static function rangoDe(string $periodo): array

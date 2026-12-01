@@ -26,9 +26,6 @@ class LoginController
 
     public function show(): void
     {
-        if (Session::estaLogueado()) {
-            Redirect::to('');
-        }
         $this->render->renderiza('login', ['pantalla_auth' => true]);
     }
 
@@ -56,12 +53,6 @@ class LoginController
             return;
         }
         $this->usuarios->limpiarLoginFallidos((int) $usuario['id']);
-
-        // Cuenta baneada: no entra. Ve la pantalla de cuenta suspendida.
-        if ((int) ($usuario['baneado'] ?? 0) === 1) {
-            Session::suspender($usuario);
-            Redirect::to('suspendida');
-        }
 
         // Cuenta sin verificar: le mandamos un código nuevo y lo llevamos a validarlo.
         // (si recién se mandó uno, no se manda otro: se evita llenar la casilla de mails)

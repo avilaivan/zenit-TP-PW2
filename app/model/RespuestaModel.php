@@ -47,27 +47,6 @@ class RespuestaModel
         );
     }
 
-    /** Totales generales: ['respuestas' => n, 'correctas' => n]. */
-    public function totales(): array
-    {
-        $fila = $this->db->queryOne('SELECT COUNT(*) AS respuestas, COALESCE(SUM(correcta), 0) AS correctas FROM respuesta');
-        return array_map('intval', $fila);
-    }
-
-    /** Por categoría: preguntas activas/inactivas, veces jugadas y aciertos. */
-    public function porCategoria(): array
-    {
-        return $this->db->queryAll(
-            'SELECT c.id, c.slug, c.nombre, c.color,
-                    (SELECT COUNT(*) FROM pregunta p WHERE p.categoria_id = c.id AND p.activa = 1) AS activas,
-                    (SELECT COUNT(*) FROM pregunta p WHERE p.categoria_id = c.id AND p.activa = 0) AS inactivas,
-                    (SELECT COUNT(*) FROM respuesta r JOIN pregunta p ON p.id = r.pregunta_id WHERE p.categoria_id = c.id) AS jugadas,
-                    (SELECT COALESCE(SUM(r.correcta), 0) FROM respuesta r JOIN pregunta p ON p.id = r.pregunta_id WHERE p.categoria_id = c.id) AS aciertos
-             FROM categoria c
-             ORDER BY c.id'
-        );
-    }
-
     // ── Dificultad dinámica (punto 3.6) ───────────────
 
     /** [pregunta_id => ['jugadas' => n, 'aciertos' => n]] de las preguntas pedidas. */

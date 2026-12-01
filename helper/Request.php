@@ -25,6 +25,13 @@ class Request
         return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
     }
 
+    /** ¿La pidió fetch() esperando JSON? (el juego y la subida de la foto de perfil) */
+    public static function esperaJson(): bool
+    {
+        return str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')
+            || str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json');
+    }
+
     /** Cuerpo JSON enviado con fetch() desde el juego. */
     public static function json(): array
     {

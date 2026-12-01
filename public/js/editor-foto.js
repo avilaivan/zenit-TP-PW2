@@ -144,7 +144,11 @@
             const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.92));
             const datos = new FormData();
             datos.append('foto_perfil', blob, 'avatar.jpg');
-            const respuesta = await fetch(`${BASE}/perfil/foto`, { method: 'POST', body: datos });
+            const respuesta = await fetch(`${BASE}/perfil/foto`, {
+                method: 'POST',
+                headers: { Accept: 'application/json' }, // si la sesión venció, el servidor responde 401 en JSON
+                body: datos,
+            });
             const json = await respuesta.json();
             if (!json.ok) throw new Error(json.error);
 

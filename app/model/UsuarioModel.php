@@ -42,14 +42,14 @@ class UsuarioModel
 
     /**
      * Buscador de perfiles: SOLO por nombre de usuario (empieza con…).
-     * Nunca muestra admins, baneados ni cuentas sin verificar.
+     * Nunca muestra al staff ni cuentas sin verificar.
      */
     public function buscarJugadores(string $texto, int $cantidad = 20): array
     {
         $cantidad = max(1, min(50, $cantidad));
         return $this->db->queryAll(
             "SELECT * FROM usuario
-             WHERE activo = 1 AND rol = 'jugador' AND baneado = 0 AND nombre_usuario LIKE ?
+             WHERE activo = 1 AND rol = 'jugador' AND nombre_usuario LIKE ?
              ORDER BY nombre_usuario = ? DESC, puntos DESC, nombre_usuario ASC
              LIMIT $cantidad",
             [addcslashes($texto, '%_\\') . '%', $texto]
@@ -155,71 +155,6 @@ class UsuarioModel
     public function actualizarPasswordHash(int $id, string $hash): void
     {
         $this->db->execute('UPDATE usuario SET password = ? WHERE id = ?', [$hash, $id]);
-    }
-
-    // ── Panel de administración ───────────────────────
-
-    public const ROLES = ['jugador', 'editor', 'admin']; // editor y admin se asignan solo por SQL
-
-    public function cambiarRol(int $id, string $rol): void
-    {
-        $this->db->execute('UPDATE usuario SET rol = ? WHERE id = ?', [$rol, $id]);
-    }
-
-    /** Lista para el Panel (busca por usuario, nombre o email). */
-    public function listar(string $buscar, int $limite, int $desde): array
-    {
-        [$where, $parametros] = self::filtroBusqueda($buscar);
-        return $this->db->queryAll(
-            "SELECT id, nombre_completo, nombre_usuario, email, pais, ciudad, rol, activo, baneado, baneo_motivo, baneado_el, puntos,
-                    respondidas, correctas, partidas_jugadas, partidas_ganadas, creado
-             FROM usuario $where
-             ORDER BY rol = 'admin' DESC, creado DESC, id DESC
-             LIMIT $limite OFFSET $desde",
-            $parametros
-        );
-    }
-
-    public function contarListado(string $buscar): int
-    {
-        [$where, $parametros] = self::filtroBusqueda($buscar);
-        return (int) $this->db->queryOne("SELECT COUNT(*) AS n FROM usuario $where", $parametros)['n'];
-    }
-
-    /** Cuentas por estado: ['jugadores' => activos con rol jugador, 'admins' => …, 'sin_verificar' => …] */
-    public function contarPorTipo(): array
-    {
-        $fila = $this->db->queryOne(
-            "SELECT SUM(activo = 1 AND rol = 'jugador' AND baneado = 0) AS jugadores,
-                    SUM(activo = 1 AND rol = 'admin')   AS admins,
-                    SUM(activo = 0)                     AS sin_verificar,
-                    SUM(baneado = 1)                    AS baneados
-             FROM usuario"
-        );
-        return array_map('intval', $fila ?? []);
-    }
-
-    /** Banea la cuenta: no puede entrar ni jugar hasta que un admin la desbanee. */
-    public function banear(int $id, ?string $motivo): void
-    {
-        $this->db->execute(
-            'UPDATE usuario SET baneado = 1, baneo_motivo = ?, baneado_el = ? WHERE id = ?',
-            [$motivo, date('Y-m-d H:i:s'), $id]
-        );
-    }
-
-    public function desbanear(int $id): void
-    {
-        $this->db->execute('UPDATE usuario SET baneado = 0, baneo_motivo = NULL, baneado_el = NULL WHERE id = ?', [$id]);
-    }
-
-    private static function filtroBusqueda(string $buscar): array
-    {
-        if ($buscar === '') {
-            return ['', []];
-        }
-        $like = '%' . addcslashes($buscar, '%_\\') . '%';
-        return ['WHERE nombre_usuario LIKE ? OR nombre_completo LIKE ? OR email LIKE ?', [$like, $like, $like]];
     }
 
     /** Borra la cuenta. Estadísticas y partidas se borran solas (ON DELETE CASCADE). */

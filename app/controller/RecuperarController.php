@@ -34,9 +34,6 @@ class RecuperarController
 
     public function show(): void
     {
-        if (Session::estaLogueado()) {
-            Redirect::to('');
-        }
         $this->render->renderiza('recuperar', ['pantalla_auth' => true, 'email' => (string) Request::get('email', '')]);
     }
 

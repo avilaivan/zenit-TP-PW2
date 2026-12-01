@@ -4,10 +4,6 @@
  */
 class Log
 {
-    public static function info(string $mensaje): void
-    {
-        self::escribir('info', $mensaje);
-    }
 
     public static function error(string $mensaje): void
     {

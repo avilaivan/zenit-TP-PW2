@@ -5,7 +5,6 @@ namespace app;
 use app\controller\HomeController;
 use app\controller\JuegoController;
 use app\controller\LoginController;
-use app\controller\MantenimientoController;
 use app\controller\AdminController;
 use app\controller\EditorController;
 use app\controller\PerfilController;
@@ -14,7 +13,6 @@ use app\controller\RankingController;
 use app\controller\RecuperarController;
 use app\controller\RegistroController;
 use app\controller\JugadoresController;
-use app\controller\SuspendidaController;
 use app\model\CategoriaModel;
 use app\model\EstadisticaModel;
 use app\model\MetricasModel;
@@ -43,8 +41,6 @@ use LogMailer;
 use MailerInterface;
 use MustacheRender;
 use MyDatabase;
-use Redirect;
-use Request;
 use Router;
 use Session;
 use SmtpMailer;
@@ -81,31 +77,16 @@ class Configuration
     }
 
     /**
-     * Se llama en cada petición (index.php): si la cuenta de la sesión ya no existe,
-     * no está verificada o cambió su contraseña, la sesión se cierra sola.
+     * La cuenta logueada, YA VALIDADA (index.php la pide una vez, al principio de todo).
+     * Si la cuenta ya no existe, no está verificada o cambió su contraseña, se cierra la sesión
+     * y devuelve null. Se busca una sola vez por petición.
      */
-    public function validarSesion(): void
-    {
-        $usuario = $this->usuarioActual();
-        if ($usuario !== null && (int) ($usuario['baneado'] ?? 0) === 1) {
-            // Lo banearon mientras estaba jugando: se le cierra la sesión y ve la pantalla de cuenta suspendida.
-            Session::suspender($usuario);
-            $this->usuarioActual = false;
-            if (!Request::esPost()) {
-                Redirect::to('suspendida');
-            }
-            return; // las llamadas del juego (POST) reciben "sesión expirada"
-        }
-        Session::validar($usuario);
-        $this->usuarioActual = false; // si se cerró, que se vuelva a leer
-    }
-
-    /** La cuenta logueada (una sola consulta por petición). */
-    private function usuarioActual(): ?array
+    public function usuarioLogueado(): ?array
     {
         if ($this->usuarioActual === false) {
             $id = Session::usuarioId();
-            $this->usuarioActual = $id !== null ? $this->getUsuarioModel()->buscarPorId($id) : null;
+            $usuario = $id !== null ? $this->getUsuarioModel()->buscarPorId($id) : null;
+            $this->usuarioActual = Session::validar($usuario) ? $usuario : null;
         }
         return $this->usuarioActual;
     }
@@ -116,8 +97,8 @@ class Configuration
 
     public function getHomeController(): HomeController
     {
-        return new HomeController($this->getRender(), $this->getUsuarioModel(), $this->getPerfilService(),
-            $this->getJuegoService(), $this->getRankingService());
+        return new HomeController($this->getRender(), $this->getPerfilService(), $this->getJuegoService(),
+            $this->getRankingService(), $this->usuarioLogueado());
     }
 
     public function getLoginController(): LoginController
@@ -135,7 +116,8 @@ class Configuration
     public function getPerfilController(): PerfilController
     {
         return new PerfilController($this->getRender(), $this->getUsuarioModel(), $this->getPerfilService(),
-            new FotoPerfilService(), $this->getVerificacionService(), $this->getCorreoService(), $this->getRankingService());
+            new FotoPerfilService(), $this->getVerificacionService(), $this->getCorreoService(), $this->getRankingService(),
+            $this->usuarioLogueado());
     }
 
     public function getJuegoController(): JuegoController
@@ -156,15 +138,9 @@ class Configuration
         return new JugadoresController($this->getRender(), $this->getUsuarioModel(), $this->getPerfilService());
     }
 
-    /** Pantalla "cuenta suspendida" (baneo). */
-    public function getSuspendidaController(): SuspendidaController
-    {
-        return new SuspendidaController($this->getRender());
-    }
-
     public function getRankingController(): RankingController
     {
-        return new RankingController($this->getRender(), $this->getRankingService(), $this->getUsuarioModel());
+        return new RankingController($this->getRender(), $this->getRankingService(), $this->usuarioLogueado());
     }
 
     private function getRankingService(): RankingService
@@ -183,7 +159,7 @@ class Configuration
     public function getEditorController(): EditorController
     {
         $db = $this->getDatabase();
-        return new EditorController($this->getRender(), $this->getUsuarioModel(), $this->getCategoriaModel(),
+        return new EditorController($this->getRender(), $this->getCategoriaModel(),
             new PreguntaModel($db), new ReporteModel($db), new SugerenciaModel($db));
     }
 
@@ -191,14 +167,8 @@ class Configuration
     public function getAdminController(): AdminController
     {
         $db = $this->getDatabase();
-        return new AdminController($this->getRender(), $this->getUsuarioModel(), new MetricasModel($db),
+        return new AdminController($this->getRender(), new MetricasModel($db),
             new RespuestaModel($db), new PaisService());
-    }
-
-    // Sección que por ahora solo muestra "EN MANTENIMIENTO"
-    public function getZenitplusController(): MantenimientoController
-    {
-        return new MantenimientoController($this->getRender(), 'ZENIT+', 'nav_zenitplus');
     }
 
     // ════════════════════════════════════════════════
@@ -294,7 +264,7 @@ class Configuration
     private function getRender(): MustacheRender
     {
         return new MustacheRender(function (): array {
-            $usuario = Session::estaLogueado() ? $this->getUsuarioModel()->buscarPorId(Session::usuarioId()) : null;
+            $usuario = $this->usuarioLogueado();
             $rol = $usuario['rol'] ?? null;
             return [
                 'base' => Url::base(),
@@ -307,7 +277,6 @@ class Configuration
                 'apple_icon' => $this->getMedia()->appleTouchIcon(),
                 // Emojis para el panel de marca del login/registro
                 'categorias_marca' => $usuario ? [] : $this->getCategoriaModel()->todas(),
-                'logueado' => $usuario !== null,
                 'yo' => $usuario ? $this->getPerfilService()->resumen($usuario) : null,
                 'es_admin' => $rol === 'admin',    // solo el admin ve "Admin" (métricas) en el menú
                 'es_editor' => $rol === 'editor',  // solo el editor ve "Editor" (preguntas) en el menú
